@@ -122,6 +122,7 @@ const {abs, sin, cos, PI, min, max, floor, ceil, round, pow} = Math;
 const tau = PI * 2;
 const clamp = (x, a, b) => min(b, max(a, x));
 let w, h, dpr, tall, unit, horizon, nearY, laneWidth;
+let roadSurface, roadLane;
 let mode = 'home', flakes = [], staticWeather = false;
 const ink = '#0b2854';
 
@@ -342,10 +343,15 @@ function resize() {
   horizon=h*(tall?.33:.321); nearY=h*(tall?.762:.8);
   laneWidth=min(w*.263,h*.332);
   for (const canvas of [scene,track,weather]) {
-    canvas.width=round(w*dpr); canvas.height=round(h*dpr);
+    // Snow does not need the same sharp pixel density as gameplay.
+    const ratio=canvas===weather?min(dpr,1.25):dpr;
+    canvas.width=round(w*ratio); canvas.height=round(h*ratio);
     const c=canvas.getContext('2d');
-    c.setTransform(dpr,0,0,dpr,0,0); c.lineJoin='round'; c.lineCap='round';
+    c.setTransform(ratio,0,0,ratio,0,0); c.lineJoin='round'; c.lineCap='round';
   }
+  // These gradients depend on viewport geometry, not the game clock.
+  roadSurface=grad(ctx,horizon,h,'#bce4ff','#e8f8ff','#86bbed');
+  roadLane=grad(ctx,horizon,h,'#91c6f4','#cdeeff','#a4cffa');
   const rand=seeded(928);
   flakes=Array.from({length:clamp(round(w*h/6700),64,210)},()=>({
     x:rand()*w, y:rand()*h, size:(.6+rand()**2*3.8)*unit, phase:rand()*tau, speed:rand()*22+9
@@ -744,8 +750,8 @@ function road(t,z) {
     path(c,[mid+a*l*laneWidth,ground(a),mid+a*r*laneWidth,ground(a),
       mid+b*r*laneWidth,ground(b),mid+b*l*laneWidth,ground(b)],color);
   };
-  c.fillStyle=grad(c,horizon,h,'#bce4ff','#e8f8ff','#86bbed'); c.fillRect(0,horizon,w,h-horizon);
-  plane(start,end,-1.62,1.62,grad(c,horizon,h,'#91c6f4','#cdeeff','#a4cffa'));
+  c.fillStyle=roadSurface; c.fillRect(0,horizon,w,h-horizon);
+  plane(start,end,-1.62,1.62,roadLane);
   for(const side of [-1,1]){
     plane(start,end,1.49*side,1.62*side,'#77aee5');
     plane(start,end,1.44*side,1.49*side,'#ffffff');
@@ -1068,6 +1074,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 window.addEventListener('blur',pause);
 window.addEventListener('resize',()=>{if(run)showRun()});
 
+// Decorative snow runs at up to 30 Hz; steering still runs at 60 Hz.
+let snowElapsed=0;
 function frame(now) {
   const dt=clamp((now-lastFrame)/1000,0,.29);
   lastFrame=now;
@@ -1076,7 +1084,17 @@ function frame(now) {
     while(accumulator>=1&&mode!=='end'){step();accumulator--}
     showRun();
   }
-  if(!panel.open&&!board.open&&!challenge.open)snow(now*.001,dt);
+  if(!panel.open&&!board.open&&!challenge.open) {
+    snowElapsed+=dt;
+    // Carry spare elapsed time forward to avoid dropping to 20 Hz at 60 Hz.
+    const elapsed=floor(snowElapsed*30+1e-6)/30;
+    if(!staticWeather || elapsed>0) {
+      snow(now*.001,elapsed);
+      snowElapsed=max(0,snowElapsed-elapsed);
+    }
+  } else {
+    snowElapsed=0;
+  }
   requestAnimationFrame(frame);
 }
 setMode('home');
