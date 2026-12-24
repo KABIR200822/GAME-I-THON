@@ -992,10 +992,22 @@ function road(t,z) {
     c.restore();
   }
 }
+function speedLines(c,t,speed) {
+  if(reduced.matches||speed<2.15)return;
+  const count=qualityTiers[weatherTier].lines;
+  for(let i=0;i<count;i++) {
+    const f=(t*(.66+speed*.16)+i*.618)%1, sign=i%2?1:-1;
+    const x=w*.5+sign*w*(.39+.13*f), y=h*(.36+.6*f);
+    c.globalAlpha=(speed-2)*sin(f*PI)*.45;
+    line(c,x,y,x+sign*w*.026,y+h*(.035+.045*f),'#e9faff',1.2+f*2);
+  }
+  c.globalAlpha=1;
+}
 function showRun() {
   const c=ctx, t=run.time, z=run.z, s=heroSize();
   c.clearRect(0,0,w,h);
   road(t,z);
+  speedLines(c,t,run.speed);
   const jump=game.height(run), x=w/2+laneWidth*run.x, y=nearY-jump*s*.94;
   // Curved marks left in the snow by the runners.
   for(let i=1;i<run.trail.length;i++){
@@ -1046,6 +1058,11 @@ function showRun() {
       const b=nearY+s*(u*.21-sin(u*PI)*.13);
       oval(c,a,b,s*(1-u)*.065,s*(1-u)*.06,'#ffffffe0');
     }
+  }
+  if(run.streak>=5) {
+    const pulse=reduced.matches?1:.8+.2*sin(t*8);
+    oval(c,x,y-s*.19,s*.58,s*.22,'#ffd83c26','#ffdb57b8',2*pulse);
+    if(weatherTier<2)glow(c,x,y-s*.42,s*.78,'#ffdd5650');
   }
   courier(c,x,y,s/130,run.lean,t,jump,run.hit);
   for(const p of run.particles){
