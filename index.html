@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10255b">
+  <title>Polar Dash • FlurryPost</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+<main id="app" data-mode="home">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <canvas id="track" aria-label="Three-lane sled run"></canvas>
+  <canvas id="weather" aria-hidden="true"></canvas>
+
+  <svg class="defs" aria-hidden="true">
+    <defs>
+      <symbol id="cup" viewBox="0 0 36 36">
+        <path d="M10 8H3q0 12 10 12M26 8h7q0 12-10 12" fill="none" stroke="#ffc02f" stroke-width="3.5"/>
+        <path fill="#ffa42d" d="M16 21h4l1 7 6 2v3H9v-3l6-2z"/>
+        <path fill="#ffda3d" d="M8 5h20q0 19-10 19T8 5"/>
+        <path d="M11 6q0 13 5 15" stroke="#fff995" fill="none" stroke-width="2.2"/>
+        <path fill="#e88b23" d="M18 9l1.7 3.1 3.6.6-2.7 2.5.7 3.6-3.3-1.7-3.3 1.7.7-3.6-2.7-2.5 3.6-.6z"/>
+        <path stroke="#ffe456" stroke-width="3.5" stroke-linecap="round" d="M8 5h20M10 31h16"/>
+      </symbol>
+      <symbol id="playIcon" viewBox="0 0 32 36"><path fill="currentColor" d="M4 6Q4 0 10 3L29 15Q33 18 29 21L10 33Q4 36 4 30Z"/></symbol>
+      <symbol id="closeIcon" viewBox="0 0 32 32"><path d="M8 8l16 16M8 24L24 8" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></symbol>
+      <symbol id="heart" viewBox="0 0 36 34">
+        <path d="M18 31C11 26 2 20 2 11 2 1 14-1 18 7 22-1 34 1 34 11Q34 20 18 31" fill="#ff334e" stroke="#fff" stroke-width="2.5"/>
+        <path d="M6 12q0-5 5-5" fill="none" stroke="#ffb3ab" stroke-width="3" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="goldStar" viewBox="0 0 48 48">
+        <path fill="#ffcd23" stroke="#fff8a2" stroke-width="3" stroke-linejoin="round" d="M24 3l6.7 13.1 14.6 2.3-10.6 10.3 2.5 14.6L24 36.4 10.8 43.3l2.5-14.6L2.7 18.4l14.6-2.3z"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <header>
+    <div class="brand" aria-label="FlurryPost">
+      <svg viewBox="0 0 66 48" aria-hidden="true">
+        <g transform="skewX(-12)" fill="#fff">
+          <path d="M6 12h22v6H11q-5 0-5-6M11 22h17v6H16q-5 0-5-6M16 32h12v6h-7q-5 0-5-6"/>
+          <rect x="31" y="12" width="32" height="26" rx="4"/>
+          <path d="M31 20h32M47 12v26" fill="none" stroke="#1b4280" stroke-width="3.2"/>
+          <path d="M47 12C34 14 32 1 40 3Q44 4 47 12C60 14 62 1 54 3Q50 4 47 12" fill="none" stroke="#ffcf31" stroke-width="3.6"/>
+        </g>
+      </svg><span>Flurry<span>Post</span></span>
+    </div>
+    <div class="tools">
+      <button id="sound" class="round" aria-label="Mute sound" aria-pressed="true">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path fill="currentColor" d="M3 13Q3 11 5 11H9L15 6Q18 4 18 7V25Q18 28 15 26L9 21H5Q3 21 3 19Z"/>
+          <path class="waves" d="M22 11Q26 16 22 21M26 7Q34 16 26 25" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+          <path class="cross" d="M22 12l8 8m0-8-8 8" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <button id="help" class="round" aria-label="How to play">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 11C9 2 23 2 23 10C23 16 16 15 16 20" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><circle cx="16" cy="26" r="2.6" fill="currentColor"/></svg>
+      </button>
+      <button id="pause" class="round" aria-label="Pause game" hidden><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><rect x="7" y="6" width="6.7" height="20" rx="2"/><rect x="18.3" y="6" width="6.7" height="20" rx="2"/></svg></button>
+    </div>
+  </header>
+
+  <section id="home" aria-label="Polar Dash">
+    <div class="launch">
+      <h1>
+        <svg id="titleArt" viewBox="0 0 570 330" role="img" aria-label="Polar Dash">
+          <defs>
+            <linearGradient id="ice" x2="0" y2="1"><stop stop-color="white"/><stop offset=".64" stop-color="#fff"/><stop offset="1" stop-color="#bdeaff"/></linearGradient>
+            <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff27b"/><stop offset=".3" stop-color="#ffdd36"/><stop offset="1" stop-color="#ffae16"/></linearGradient>
+            <!-- Original block lettering, shared by the ink, extrusion and face. -->
+            <g id="polar" fill-rule="evenodd">
+              <path transform="rotate(-4 89 97)" d="M42 50Q42 39 52 39L96 37Q147 35 145 83Q144 124 89 123V151Q89 160 81 160H51Q42 160 42 152ZM88 69V94Q104 94 104 80Q104 68 88 69Z"/>
+              <path d="M205 29Q263 29 262 94Q261 157 202 157Q145 157 146 92Q147 29 205 29ZM205 65Q191 65 191 93Q191 121 204 121Q218 121 218 93Q219 65 205 65Z"/>
+              <path transform="rotate(2 303 95)" d="M270 42Q270 33 279 33H308Q316 33 316 42V115H346Q354 115 354 124V145Q354 154 345 154H277Q269 154 269 146Z"/>
+              <path d="M349 147L382 40Q384 32 393 32H429Q438 32 440 41L466 149Q467 157 458 157H428Q421 157 420 149L418 137H394L391 149Q390 156 383 156H356Q346 156 349 147ZM410 72L400 109H416Z"/>
+              <path transform="rotate(4 503 99)" d="M465 44Q465 36 473 36H514Q558 36 558 77Q558 100 538 109L560 145Q565 154 555 157L527 162Q520 163 517 155L504 121V152Q504 159 496 159H473Q465 159 465 150ZM503 67V92Q520 92 520 78Q520 66 503 67Z"/>
+            </g>
+            <g id="dash" fill-rule="evenodd">
+              <path transform="rotate(-3 115 240)" d="M63 184Q63 174 73 174H119Q190 174 187 236Q185 300 114 300H73Q63 300 63 291ZM113 208V265Q137 264 137 235Q137 208 113 208Z"/>
+              <path d="M183 291L215 184Q217 175 225 175H269Q279 175 281 185L307 291Q309 300 301 300H268Q261 300 260 294L257 280H231L228 293Q226 300 220 300H190Q181 300 183 291ZM246 211L237 250H253Z"/>
+              <path transform="rotate(3 355 238)" d="M398 190L388 211Q385 216 379 213Q348 199 348 212Q348 216 366 221Q402 232 402 258Q402 303 349 303Q321 303 302 291Q298 288 301 282L312 260Q315 255 321 258Q355 275 355 261Q355 256 338 251Q302 243 302 213Q302 171 354 171Q380 171 395 181Q401 184 398 190Z"/>
+              <path transform="rotate(3 467 236)" d="M410 185Q410 176 419 176H447Q456 176 456 185V218H480V185Q480 176 488 176H518Q526 176 526 185V292Q526 301 517 301H488Q480 301 480 292V258H456V292Q456 301 447 301H418Q410 301 410 292Z"/>
+            </g>
+            <path id="cap" d="M0 17C0 8 8 4 18 6Q24 -4 34 0Q44 -8 56 1Q66 -1 72 6Q87 4 89 15Q91 25 83 24Q76 24 76 19Q68 22 57 18Q44 22 38 19L37 30Q34 36 30 30L29 19Q19 22 12 20Q2 29 0 17Z"/>
+          </defs>
+          <g transform="translate(-8 0) skewX(-3)" stroke-linejoin="round" paint-order="stroke">
+            <g stroke="#071d4d" stroke-width="21" fill="#071d4d">
+              <use href="#polar" y="13"/><use href="#polar"/><use href="#dash" y="14"/><use href="#dash"/>
+            </g>
+            <use href="#polar" y="10" stroke="#112c62" stroke-width="9" fill="#479fe2"/>
+            <use href="#polar" y="5" fill="#8ad6ff"/>
+            <use href="#polar" fill="url(#ice)" stroke="#194076" stroke-width="5"/>
+            <g stroke-width="9" stroke="#11295a">
+              <use href="#dash" y="10" fill="#c34d1c"/><use href="#dash" y="1" fill="#fe9a19"/>
+            </g>
+            <use href="#dash" y="6" fill="#ec711b"/>
+            <use href="#dash" fill="url(#gold)" stroke="#983423" stroke-width="4.4"/>
+            <g stroke="#fffcca" stroke-linecap="round" stroke-width="5" fill="none" opacity=".8">
+              <path d="M76 195v-8h18M225 195l2-8h18M320 203q6-15 29-19M424 197v-10h12M496 197v-7h12"/>
+            </g>
+            <g fill="#fff" stroke="#091f50" stroke-width="8">
+              <use href="#cap" transform="translate(34 22) rotate(-4) scale(1.12 .99)"/>
+              <use href="#cap" transform="translate(166 11) scale(.96 1.17)"/>
+              <use href="#cap" transform="translate(371 14) scale(.86 1.04)"/>
+              <use href="#cap" transform="translate(469 17) rotate(4) scale(.95 1.1)"/>
+            </g>
+            <g fill="#fff" stroke="#addaf8" stroke-width="5">
+              <use href="#cap" transform="translate(34 22) rotate(-4) scale(1.12 .99)"/>
+              <use href="#cap" transform="translate(166 11) scale(.96 1.17)"/>
+              <use href="#cap" transform="translate(371 14) scale(.86 1.04)"/>
+              <use href="#cap" transform="translate(469 17) rotate(4) scale(.95 1.1)"/>
+            </g>
+            <ellipse cx="95" cy="18" rx="16" ry="8" fill="white"/>
+            <g fill="#fff"><ellipse cx="69" cy="55" rx="6" ry="7"/><ellipse cx="202" cy="53" rx="6" ry="6"/><ellipse cx="504" cy="55" rx="6" ry="8"/></g>
+          </g>
+        </svg>
+      </h1>
+      <div class="actions">
+        <button id="start" class="primary"><svg aria-hidden="true"><use href="#playIcon"/></svg>Play now</button>
+        <div class="best"><svg aria-hidden="true"><use href="#cup"/></svg>Best score <strong id="best">0</strong></div>
+      </div>
+    </div>
+    <div class="rider" aria-hidden="true">
+      <svg viewBox="0 0 690 630">
+        <defs>
+          <linearGradient id="red" x1=".25" y1="0" x2=".62" y2="1"><stop stop-color="#ff5751"/><stop offset=".48" stop-color="#ff213e"/><stop offset="1" stop-color="#b9113b"/></linearGradient>
+          <linearGradient id="fur" x1=".4" y1=".2" x2=".58" y2="1"><stop stop-color="#fffef4"/><stop offset=".56" stop-color="#f8fbff"/><stop offset="1" stop-color="#b8d9fb"/></linearGradient>
+          <linearGradient id="navy" x2=".6" y2=".8"><stop stop-color="#315485"/><stop offset=".58" stop-color="#122858"/><stop offset="1" stop-color="#081838"/></linearGradient>
+          <linearGradient id="foot" x1=".35" y1="0" x2=".62" y2=".9"><stop stop-color="#ffe989"/><stop offset=".36" stop-color="#ffc126"/><stop offset=".8" stop-color="#ff8b18"/><stop offset="1" stop-color="#eb5621"/></linearGradient>
+          <linearGradient id="mint" x2=".2" y2="1"><stop stop-color="#51fad2"/><stop offset=".5" stop-color="#18cb9c"/><stop offset="1" stop-color="#008693"/></linearGradient>
+          <linearGradient id="plank" x1="0" y1=".2" x2=".1" y2="1"><stop stop-color="#ffb739"/><stop offset=".4" stop-color="#f95e29"/><stop offset="1" stop-color="#bb1638"/></linearGradient>
+          <radialGradient id="pink"><stop stop-color="#ff8185"/><stop offset=".65" stop-color="#ff9b99"/><stop offset="1" stop-color="#ffc4ba" stop-opacity=".15"/></radialGradient>
+          <path id="trail" d="M366 287C419 244 437 178 514 187S590 201 644 145L633 195 676 200C605 279 550 244 502 251S437 333 391 341Z"/>
+          <clipPath id="stripe"><use href="#trail"/></clipPath>
+          <g id="present" stroke-linejoin="round">
+            <path d="M-54 8v91H54V8Z" fill="currentColor" stroke="#112852" stroke-width="6"/>
+            <path d="M-51 9v21l102 8V9M31 28v68h20V28" fill="#171960" opacity=".2"/>
+            <path d="M-10 19V96H11V19" fill="#ffb121"/>
+            <path d="M-9 18v76h5V18" fill="#ffda39"/>
+            <rect x="-61" y="-2" width="122" height="28" rx="6" fill="currentColor" stroke="#112852" stroke-width="5.5"/>
+            <path d="M-55 4H54M-45 37V75" stroke="#fff" stroke-width="5" opacity=".39" stroke-linecap="round"/>
+            <path fill="#ffce21" d="M-10 1H11V23H-10Z"/>
+            <path fill="none" stroke="#813122" stroke-width="17" d="M0-4C-70-2-33-71 0-4C70-2 33-71 0-4"/>
+            <path fill="none" stroke="#ffcd1f" stroke-width="11" d="M0-4C-70-2-33-71 0-4C70-2 33-71 0-4"/>
+            <path fill="none" stroke="#fffa96" stroke-width="3" d="M-36-24q7-19 29 8M10-19q16-23 26-5"/>
+            <rect x="-13" y="-16" width="26" height="20" rx="8" fill="#ffab18" stroke="#873727" stroke-width="3.5"/>
+            <path d="M-6-11h9" stroke="#fff065" stroke-width="4.5" stroke-linecap="round"/>
+          </g>
+          <g id="shinyEye">
+            <ellipse rx="21" ry="29" fill="#122448"/>
+            <ellipse cy="-2" rx="20" ry="24" fill="#071427"/>
+            <ellipse cy="20" rx="11" ry="5" fill="#285490"/>
+            <circle r="8" cx="-6" cy="-11" fill="#fff"/><circle r="3.5" cx="7" cy="4" fill="#fff"/>
+          </g>
+          <path id="pom" d="M-32 0Q-37-13-26-18Q-25-30-13-29Q-7-37 5-32Q17-35 23-24Q34-22 32-10Q41-1 34 9Q35 19 25 22Q21 33 10 31Q0 39-10 33Q-21 36-26 25Q-37 23-34 11Q-42 6-32 0"/>
+        </defs>
+        <g transform="rotate(-13 330 490)">
+          <!-- Snow thrown up by the runners -->
+          <g fill="#d6efff">
+            <path d="M271 546Q464 544 608 475L553 512Q635 489 690 451Q648 501 605 518L689 504Q625 549 496 555Z"/>
+            <circle cx="590" cy="491" r="12"/><circle cx="620" cy="476" r="9"/><circle cx="665" cy="430" r="9"/>
+          </g>
+          <g fill="white">
+            <path d="M219 546Q471 543 602 510L581 524Q620 520 665 506Q631 542 514 554Q318 565 219 546"/>
+            <ellipse cx="595" cy="525" rx="19" ry="16"/><ellipse cx="562" cy="534" rx="30" ry="24"/><circle cx="645" cy="486" r="12"/><circle cx="680" cy="466" r="5"/><circle cx="678" cy="522" r="7"/>
+          </g>
+          <!-- Red lacquered toboggan -->
+          <g stroke="#0a214b" stroke-width="7" stroke-linejoin="round">
+            <path d="M101 452Q143 493 198 498L537 502Q565 507 573 481L520 430 130 427Z" fill="#7c1c39"/>
+            <path fill="#ed5734" d="M159 476l15 57h30l-1-56m59 5 4 50h26l10-53m112 8-7 45h26l22-51m29 0-8 51h26l15-57"/>
+            <path d="M77 476Q83 445 117 430L520 427 572 467Q587 493 552 494L139 494Q88 495 77 476Z" fill="url(#plank)"/>
+            <path fill="url(#red)" d="M546 523Q566 517 570 539Q559 548 507 548H142Q37 548 32 472C26 418 105 417 110 453Q112 477 87 477Q69 476 68 458Q54 460 61 480Q79 523 150 523Z"/>
+          </g>
+          <path d="M89 477Q96 465 126 466H555" fill="none" stroke="#ffcf41" stroke-width="8" stroke-linecap="round"/>
+          <path d="M130 482H550M88 512Q112 534 167 533H537Q554 533 559 530" fill="none" stroke="#ff8e4d" stroke-width="6" stroke-linecap="round"/>
+          <path d="M45 466Q45 438 71 440M79 498Q93 515 121 518" fill="none" stroke="#ffe69b" stroke-width="6" stroke-linecap="round"/>
+          <g fill="#ffda38"><circle cx="180" cy="537" r="5"/><circle cx="275" cy="537" r="5"/><circle cx="424" cy="537" r="5"/><circle cx="495" cy="537" r="5"/></g>
+        </g>
+        <g id="parcelStack">
+          <use href="#present" color="#fa324d" transform="translate(433 291) rotate(-19) scale(1.2 1.15)"/>
+          <use href="#present" color="#11c99d" transform="translate(515 316) rotate(-8) scale(1.02 .98)"/>
+          <use href="#present" color="#ff4850" transform="translate(527 241) rotate(10) scale(.73 .72)"/>
+        </g>
+        <g id="scarfTail" stroke-linejoin="round">
+          <use href="#trail" fill="url(#red)" stroke="#101f45" stroke-width="7"/>
+          <g clip-path="url(#stripe)">
+            <path d="M461 170Q429 272 528 289M553 167Q528 227 579 282M595 159Q568 211 628 280" stroke="#ffe9bb" stroke-width="17" fill="none"/>
+            <path d="M380 324Q444 202 522 226T692 159L696 266 457 333Z" fill="#961538" opacity=".32"/>
+            <path d="M438 241Q470 188 539 203T629 172" fill="none" stroke="#ffac89" stroke-width="6" stroke-linecap="round"/>
+          </g>
+        </g>
+        <g stroke="#091b3a" stroke-linejoin="round" stroke-width="7">
+          <!-- Far flipper, body, belly -->
+          <path d="M233 362Q194 423 112 370C61 336 37 278 71 275Q95 275 145 304Q190 317 220 310Z" fill="url(#navy)"/>
+          <path d="M72 289Q88 286 123 307" fill="none" stroke="#557fb6" stroke-width="6" stroke-linecap="round"/>
+          <path d="M186 341C134 444 214 510 347 479Q485 447 428 333Q381 241 186 341Z" fill="url(#navy)"/>
+          <path d="M204 365C135 449 229 496 324 468Q407 444 334 357Z" fill="url(#fur)" stroke="none"/>
+          <path d="M186 399Q241 420 359 365L346 346 209 363Z" fill="#9bbaea" stroke="none"/>
+          <!-- Kicking feet -->
+          <path d="M246 458C224 486 178 469 147 445Q101 410 123 394Q121 369 142 369Q152 348 181 365Q242 404 246 458Z" fill="url(#foot)"/>
+          <path d="M145 382Q156 380 169 389M159 372Q171 368 187 384" stroke="#fff19e" stroke-width="6" fill="none" stroke-linecap="round"/>
+          <path d="M337 451Q359 479 312 491C278 500 232 477 215 443Q206 427 217 416Q219 399 236 400Q248 379 272 395Q315 416 337 451Z" fill="url(#foot)"/>
+          <path d="M232 411Q244 410 251 420M252 402Q264 399 277 411" stroke="#fff19e" stroke-width="6" fill="none" stroke-linecap="round"/>
+          <path d="M221 438Q266 484 319 474" stroke="#ed641e" fill="none" stroke-width="5" stroke-linecap="round"/>
+          <!-- Wool collar and waving flipper -->
+          <path d="M169 322Q192 281 390 269Q427 267 423 318Q410 365 293 385Q143 411 169 322Z" fill="url(#red)"/>
+          <path d="M210 346Q207 369 229 387M241 354Q241 375 254 386M360 315Q380 330 374 355" stroke="#fff1c5" stroke-width="14" fill="none"/>
+          <path d="M177 352Q263 392 398 315" stroke="#981638" stroke-width="12" fill="none" opacity=".48"/>
+          <path d="M374 351C427 304 475 262 501 275Q529 286 498 339Q446 421 361 403" fill="url(#navy)" stroke-linecap="round"/>
+          <path d="M457 307Q495 275 498 293" stroke="#5a85bf" stroke-width="7" stroke-linecap="round" fill="none"/>
+        </g>
+
+        <g transform="rotate(-9 280 241)">
+          <path d="M139 235C139 155 196 116 283 114Q416 112 423 240C439 390 125 411 139 235Z" fill="url(#navy)" stroke="#091a39" stroke-width="7"/>
+          <path d="M154 265C153 218 198 185 241 232C300 164 374 217 375 276Q377 341 274 353Q158 358 154 265Z" fill="url(#fur)"/>
+          <path d="M165 299Q205 351 294 340Q339 335 366 307Q348 350 262 354Q183 354 165 299" fill="#9cc6f2" opacity=".48"/>
+          <ellipse cx="188" cy="293" rx="25" ry="15" fill="url(#pink)"/>
+          <ellipse cx="326" cy="293" rx="32" ry="18" fill="url(#pink)"/>
+          <g id="eyes">
+            <use href="#shinyEye" transform="translate(196 257) scale(.8 .88)"/>
+            <use href="#shinyEye" transform="translate(296 257)"/>
+          </g>
+          <g stroke="#091834" stroke-width="5" stroke-linejoin="round">
+            <path d="M215 286Q240 345 268 286Z" fill="#871d34"/>
+            <path d="M228 304Q244 292 256 305Q240 325 228 304" fill="#ff6261" stroke="none"/>
+            <path d="M206 284Q234 253 270 285Q242 304 206 284Z" fill="url(#foot)"/>
+            <path d="M222 280q9-6 17-5" stroke-linecap="round" stroke="#fff29a" fill="none" stroke-width="4"/>
+          </g>
+          <!-- Santa cap with a soft rolled brim -->
+          <path d="M148 161Q169 65 260 41C333 20 422 51 461 138L423 166Q396 128 365 134L389 168Z" fill="url(#red)" stroke="#0a1a39" stroke-width="7"/>
+          <path d="M184 122Q215 68 280 59" fill="none" stroke="#ff9582" stroke-width="10" stroke-linecap="round"/>
+          <path d="M313 146Q369 118 330 88Q375 92 398 111Q416 125 429 151L409 151Q378 128 365 134L394 171Z" fill="#bb0c38"/>
+          <path d="M322 147Q341 139 344 120" fill="none" stroke="#8c1335" stroke-width="6" stroke-linecap="round"/>
+          <path d="M135 197C115 184 132 141 154 138Q170 128 193 130Q209 119 233 124Q249 115 277 121Q303 115 326 124Q351 120 370 132Q402 131 411 159C438 192 407 212 382 200Q367 204 344 193Q329 199 307 192Q275 198 259 191Q240 196 222 191Q202 198 183 194Q153 212 135 197Z" fill="url(#fur)" stroke="#0a1a39" stroke-width="7"/>
+          <path d="M144 173Q141 152 176 150M186 147Q203 138 220 142" stroke="white" stroke-width="9" fill="none" stroke-linecap="round"/>
+          <use href="#pom" transform="translate(448 158) scale(1.08)" stroke="#091b3b" stroke-width="6" fill="url(#fur)"/>
+          <ellipse cx="434" cy="145" rx="13" ry="10" fill="white"/>
+        </g>
+      </svg>
+    </div>
+  </section>
+  <section id="hud" hidden>
+    <div class="points"><span id="score">0</span><div id="life" aria-label="3 lives">
+      <svg><use href="#heart"/></svg><svg><use href="#heart"/></svg><svg><use href="#heart"/></svg>
+    </div></div>
+    <div class="timer"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><circle cx="16" cy="16" r="13"/><path d="M16 8v9l6 3" stroke-linecap="round"/></svg><span id="time">1:00</span></div>
+    <div id="power" hidden><svg><use href="#goldStar"/></svg><span id="powerTime"></span></div>
+    <div id="callout" role="status"></div>
+    <div id="guide"></div>
+    <div id="controls">
+      <button aria-label="Move left" data-move="-1"><svg viewBox="0 0 36 36"><path d="M23 7L12 18l11 11"/></svg></button>
+      <button aria-label="Jump" data-move="0"><svg viewBox="0 0 36 36"><path d="M7 22l11-11 11 11"/></svg></button>
+      <button aria-label="Move right" data-move="1"><svg viewBox="0 0 36 36"><path d="M13 7l11 11-11 11"/></svg></button>
+    </div>
+  </section>
+
+  <dialog id="panel" aria-labelledby="heading">
+    <button id="close" class="round" aria-label="Close"><svg><use href="#closeIcon"/></svg></button>
+    <h2 id="heading"></h2>
+    <div id="rules" hidden>
+      <p>Get FlurryPost’s gifts to the village in 60 seconds. You have three hearts.</p>
+      <div class="rule"><canvas id="giftIcon" width="96" height="96"></canvas><span>Catch gifts for <b>10 points</b> each. Grab five in a row to start scoring double.</span></div>
+      <div class="rule"><canvas id="logIcon" width="96" height="96"></canvas><span>Jump over logs. Dodge snowmen by changing lanes.</span></div>
+      <div class="rule"><canvas id="starIcon" width="96" height="96"></canvas><span>Grab a star for <b>5 seconds</b> of invincibility and a gift magnet.</span></div>
+      <p class="hint">Swipe left, right or up. On a keyboard, use the arrow keys and Space to jump.</p>
+    </div>
+    <div id="receipt" hidden>
+      <div class="finalScore"><svg><use href="#cup"/></svg><strong id="total"></strong></div>
+      <p id="record"></p>
+      <div id="stamp"></div>
+      <p id="summary"></p>
+      <button id="share" class="link">Share score</button>
+    </div>
+    <button id="mainAction" class="primary"></button>
+    <button id="back" class="link">Back to title</button>
+  </dialog>
+</main>
+</body>
+</html>
