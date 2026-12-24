@@ -145,8 +145,14 @@ function rect(c,x,y,a,b,r,color,stroke,width = 1) {
 function line(c,x,y,x1,y1,color,width) {
   c.beginPath(); c.moveTo(x,y); c.lineTo(x1,y1); c.strokeStyle=color; c.lineWidth=width; c.stroke();
 }
+// Reuse the immutable paths used by the courier, cabins and trees.
+const paths = new Map();
 function shape(c,d,color,stroke,width=1) {
-  const p = new Path2D(d);
+  let p=paths.get(d);
+  if(!p) {
+    p=new Path2D(d);
+    paths.set(d,p);
+  }
   if(color) { c.fillStyle = color; c.fill(p) }
   if(stroke) { c.lineWidth = width; c.strokeStyle = stroke; c.stroke(p) }
 }
