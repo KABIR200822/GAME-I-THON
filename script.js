@@ -124,6 +124,10 @@ const clamp = (x, a, b) => min(b, max(a, x));
 let w, h, dpr, tall, unit, horizon, nearY, laneWidth;
 let roadSurface, roadLane;
 let mode = 'home', flakes = [], staticWeather = false;
+// Quality affects decorative weather only, never the fixed 60 Hz rules.
+let weatherLow=false, snowElapsed=0;
+let weatherSampleTime=0, weatherFrames=0, slowWindows=0, fastWindows=0;
+let weatherCooldown=0, weatherRetryDelay=8;
 const ink = '#0b2854';
 
 function path(c, points, color, stroke, width = 1) {
@@ -336,19 +340,63 @@ function drawScene() {
     oval(bg,w*x,h*y,unit*rand()*14,unit*1.6,'#ecfaff85');
   }
 }
+function resetWeatherSample() {
+  weatherSampleTime=weatherFrames=slowWindows=fastWindows=0;
+}
+function resizeWeather() {
+  const ratio=weatherLow?min(dpr,1.25):dpr;
+  weather.width=round(w*ratio);
+  weather.height=round(h*ratio);
+  sky.setTransform(ratio,0,0,ratio,0,0);
+  sky.lineJoin='round'; sky.lineCap='round';
+  weather.dataset.quality=weatherLow?'low':'high';
+  staticWeather=false;
+  snowElapsed=0;
+}
+function setWeatherQuality(low) {
+  if(weatherLow===low)return;
+  weatherLow=low;
+  resizeWeather();
+  resetWeatherSample();
+  if(low) {
+    // Increasing retry delays avoid oscillating on marginal devices.
+    weatherCooldown=weatherRetryDelay;
+    weatherRetryDelay=min(32,weatherRetryDelay*2);
+  }
+}
+function measureWeather(dt) {
+  // Ignore background-tab gaps and reduced-motion/static weather.
+  if(reduced.matches || dt<=0 || dt>.5) {
+    resetWeatherSample();
+    return;
+  }
+  weatherCooldown=max(0,weatherCooldown-dt);
+  weatherSampleTime+=dt;
+  weatherFrames++;
+  if(weatherSampleTime<1.5)return;
+  const fps=weatherFrames/weatherSampleTime;
+  weatherSampleTime=weatherFrames=0;
+  if(!weatherLow) {
+    slowWindows=fps<48?slowWindows+1:0;
+    if(slowWindows>=2)setWeatherQuality(true);
+  } else {
+    fastWindows=weatherCooldown===0 && fps>=57?fastWindows+1:0;
+    if(fastWindows>=3)setWeatherQuality(false);
+  }
+}
 function resize() {
   w=app.clientWidth; h=app.clientHeight;
   dpr=min(window.devicePixelRatio||1,2,Math.sqrt(4500000/(w*h)));
   tall=w<h; unit=clamp(min(w/1080,h/700),.72,1.75);
   horizon=h*(tall?.33:.321); nearY=h*(tall?.762:.8);
   laneWidth=min(w*.263,h*.332);
-  for (const canvas of [scene,track,weather]) {
-    // Snow does not need the same sharp pixel density as gameplay.
-    const ratio=canvas===weather?min(dpr,1.25):dpr;
-    canvas.width=round(w*ratio); canvas.height=round(h*ratio);
+  for (const canvas of [scene,track]) {
+    canvas.width=round(w*dpr); canvas.height=round(h*dpr);
     const c=canvas.getContext('2d');
-    c.setTransform(ratio,0,0,ratio,0,0); c.lineJoin='round'; c.lineCap='round';
+    c.setTransform(dpr,0,0,dpr,0,0); c.lineJoin='round'; c.lineCap='round';
   }
+  resizeWeather();
+  resetWeatherSample();
   // These gradients depend on viewport geometry, not the game clock.
   roadSurface=grad(ctx,horizon,h,'#bce4ff','#e8f8ff','#86bbed');
   roadLane=grad(ctx,horizon,h,'#91c6f4','#cdeeff','#a4cffa');
@@ -1074,26 +1122,31 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 window.addEventListener('blur',pause);
 window.addEventListener('resize',()=>{if(run)showRun()});
 
-// Decorative snow runs at up to 30 Hz; steering still runs at 60 Hz.
-let snowElapsed=0;
+// The display frame rate can vary; the simulation always uses game.hz.
 function frame(now) {
-  const dt=clamp((now-lastFrame)/1000,0,.29);
+  const rawDt=(now-lastFrame)/1000;
+  const dt=clamp(rawDt,0,.29);
   lastFrame=now;
   if(mode==='playing'||mode==='ready') {
     accumulator+=dt*game.hz;
     while(accumulator>=1&&mode!=='end'){step();accumulator--}
     showRun();
   }
-  if(!panel.open&&!board.open&&!challenge.open) {
-    snowElapsed+=dt;
-    // Carry spare elapsed time forward to avoid dropping to 20 Hz at 60 Hz.
-    const elapsed=floor(snowElapsed*30+1e-6)/30;
-    if(!staticWeather || elapsed>0) {
-      snow(now*.001,elapsed);
-      snowElapsed=max(0,snowElapsed-elapsed);
+  if(!document.hidden&&!panel.open&&!board.open&&!challenge.open) {
+    measureWeather(rawDt);
+    if(!reduced.matches || !staticWeather) {
+      const rate=weatherLow?30:60;
+      snowElapsed+=dt;
+      // Keep the fractional time so flakes move at the same speed in both tiers.
+      const elapsed=floor(snowElapsed*rate+1e-6)/rate;
+      if(!staticWeather || elapsed>0) {
+        snow(now*.001,elapsed);
+        snowElapsed=max(0,snowElapsed-elapsed);
+      }
     }
   } else {
     snowElapsed=0;
+    resetWeatherSample();
   }
   requestAnimationFrame(frame);
 }
