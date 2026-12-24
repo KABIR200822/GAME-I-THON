@@ -100,11 +100,11 @@ https://docs.google.com/presentation/d/1WQIt8-pgPKivPhK8U8U0StIslx4HtpkeCdXUDA8o
 
 | Name | Student ID |
 |---|---:|
-| Chandan ganta | 2392608118 |
-| Shashwat vibhu | 2392608030 |
-| Kabir chirag muni | 2392608023 |
-| Mantena mourya raghava varma | 2392608115 |
-| Krishna vidyarthi | 2392608245 |
+| Chandan Ganta | 2392608118 |
+| Shashwat Vibhu | 2392608030 |
+| Kabir Chirag Muni | 2392608023 |
+| Mantena Mourya Raghava Varma | 2392608115 |
+| Krishna Vidyarthi | 2392608245 |
 
 ---
 
