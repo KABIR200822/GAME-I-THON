@@ -1017,6 +1017,9 @@ function step() {
       else if(run.streak===5)announce('2× bars!',.68);
     }
   });
+  const horizonRow=floor(run.z/.38)+21;
+  if(oldTime<route.lights&&run.time>=route.lights)run.litFrom=horizonRow;
+  if(oldTime<route.village&&run.time>=route.village)run.villageFrom=horizonRow;
   if(run.z>=2.1&&oldZ<2.1)$('guide').textContent='';
   if(run.time>=duration-5 && oldTime<duration-5) announce('Final push!',.77);
   if(run.tick%6===0||oldStreak!==run.streak||ceil(duration-oldTime)!==ceil(duration-run.time)||run.hit===.42)hud();
@@ -1041,6 +1044,12 @@ function updateEffects(dt){
 const scaleAt = delta => 1/(1+.78*delta);
 const ground = s => horizon+(nearY-horizon)*(s-.15)/.85;
 const heroSize = () => min(h*.196,laneWidth*.86);
+// Choose scenery by its position on the course, so visible trees never switch sprites.
+function roadside(index,phase){
+  if(phase>=route.village)return index%3===0?'house':'lights';
+  if(phase>=route.lights)return index%6===0?'house':index%3===0?'pine':'lights';
+  return index%6===0?'house':index%3===1?'lights':'pine';
+}
 function road(t,z) {
   const c=ctx, mid=w/2, start=.15, end=1.69;
   const plane=(a,b,l,r,color)=>{
@@ -1065,6 +1074,7 @@ function road(t,z) {
       oval(c,x,ground(a),3*a,2*a,'#fff9');
     }
   }
+
   for(let i=floor(z/.38)+20;i>=floor(z/.38)-2;i--){
     const gap=i*.38-z;
     if(gap<-.52) continue;
@@ -1076,7 +1086,8 @@ function road(t,z) {
       const x=mid+d*(edge+laneWidth*s*.32*(.5+.5*sin(n*563)));
       if(x+size*.6>0 && x-size*.6<w) {
         oval(c,x,y,size*.56,size*.058,'#4f8ec04a');
-        blit(c,n%6===0?'house':n%3===1?'lights':'pine',x,y,size/103);
+        const phase=i>=run.villageFrom?route.village:i>=run.litFrom?route.lights:0;
+        blit(c,roadside(n,phase),x,y,size/103);
       }
       const postX=mid+d*laneWidth*s*1.631;
       if(postX>-50&&postX<w+50){
@@ -1096,6 +1107,8 @@ function road(t,z) {
     rect(c,-163,-174,326,52,8,'#e42141',ink,4);
     rect(c,-165,-179,330,12,6,'#fff');
     c.fillStyle='white'; c.font='italic 1000 31px system-ui'; c.textAlign='center'; c.fillText('FlurryPost',0,-135);
+    rect(c,-103,-123,206,25,7,'#103465',ink,2);
+    c.font='900 17px system-ui';c.fillStyle='#ffed92';c.fillText('Christmas Village',0,-105);
     for(let i=-10;i<10;i++)for(let j=0;j<2;j++)rect(c,i*15,-j*9,15,9,0,(i+j)%2?'#244b80':'#fff');
     c.restore();
   }
