@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://flurrypost-polar-dash.kabir-muni-3583.chatgpt.site/"><img src="polar-dash.svg" width="100%" alt="Polar Dash — animated winter banner. Click to play." /></a>
+<a href="https://flurrypost-polar-dash.kabir-muni-3583.chatgpt.site/"><img src="https://raw.githubusercontent.com/KABIR200822/GAME-I-THON/readme-media/polar-dash.svg" width="100%" alt="Polar Dash — animated winter banner. Click to play." /></a>
 
 <img src="https://readme-typing-svg.demolab.com?font=Space+Mono&weight=600&size=20&duration=2800&pause=900&color=469CEB&center=true&vCenter=true&width=650&lines=THE+NORTH+POLE+IS+CALLING;COLLECT.+DODGE.+SURVIVE.;45+SECONDS.+ONE+LIFE." alt="Collect. Dodge. Survive." />
 
@@ -94,7 +94,7 @@ Prize wheel rewards are demonstration prizes only, with no cash value or redempt
 
 ## THE FINAL CHALLENGE
 
-<a href="https://flurrypost-polar-dash.kabir-muni-3583.chatgpt.site/"><img src="polar-dash-showcase.svg" width="100%" alt="Beat the blizzard — click to start your run" /></a>
+<a href="https://flurrypost-polar-dash.kabir-muni-3583.chatgpt.site/"><img src="https://raw.githubusercontent.com/KABIR200822/GAME-I-THON/readme-media/polar-dash-showcase.svg" width="100%" alt="Beat the blizzard — click to start your run" /></a>
 
 <img src="https://readme-typing-svg.demolab.com?font=Space+Mono&weight=700&size=22&duration=2600&pause=800&color=F4C542&center=true&vCenter=true&width=650&lines=YOUR+SLED+IS+WAITING;CHASE+THE+HIGH+SCORE;SEE+YOU+AT+THE+NORTH+POLE" alt="Your sled is waiting" />
 
