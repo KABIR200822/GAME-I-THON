@@ -21,12 +21,6 @@ Polar Dash is FlurryPost's Christmas-themed three-lane sled runner. Race through
 |:---:|:---:|:---:|:---:|
 | **45 sec** | **3** | **1** | **2** |
 
-<div align="center">
-
-<a href="https://flurrypost-polar-dash.kabir-muni-3583.chatgpt.site/"><img src="polar-dash-showcase.svg" width="100%" alt="Original Polar Dash penguin and game feature illustrations" /></a>
-
-</div>
-
 ## 02 / Game workflow
 
 ```mermaid
@@ -98,14 +92,17 @@ Prize wheel rewards are demonstration prizes only, with no cash value or redempt
 
 <div align="center">
 
-<img src="https://readme-typing-svg.demolab.com?font=Space+Mono&size=19&duration=2600&pause=1000&color=469CEB&center=true&vCenter=true&width=600&lines=READY+FOR+THE+BLIZZARD%3F;BEAT+YOUR+BEST.+THEN+BEAT+IT+AGAIN." alt="Ready for the blizzard?" />
+## THE FINAL CHALLENGE
 
-[![START YOUR RUN](https://img.shields.io/badge/START_YOUR_RUN-DF2947?style=for-the-badge)](https://flurrypost-polar-dash.kabir-muni-3583.chatgpt.site/)
+<a href="https://flurrypost-polar-dash.kabir-muni-3583.chatgpt.site/"><img src="polar-dash-showcase.svg" width="100%" alt="Beat the blizzard — click to start your run" /></a>
+
+<img src="https://readme-typing-svg.demolab.com?font=Space+Mono&weight=700&size=22&duration=2600&pause=800&color=F4C542&center=true&vCenter=true&width=650&lines=YOUR+SLED+IS+WAITING;CHASE+THE+HIGH+SCORE;SEE+YOU+AT+THE+NORTH+POLE" alt="Your sled is waiting" />
+
+[![PLAY NOW](https://img.shields.io/badge/PLAY_NOW-DF2947?style=for-the-badge&logo=gamepad&logoColor=white)](https://flurrypost-polar-dash.kabir-muni-3583.chatgpt.site/)
+[![STAR PROJECT](https://img.shields.io/badge/STAR_PROJECT-FFC52F?style=for-the-badge&logo=github&logoColor=10254B)](https://github.com/KABIR200822/GAME-I-THON/stargazers)
 
 **FLURRYPOST / POLAR DASH**
 
-[Play online](https://flurrypost-polar-dash.kabir-muni-3583.chatgpt.site/) · [GitHub](https://github.com/KABIR200822/GAME-I-THON)
-
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:10254B,50:1557A2,100:DF2947&height=90&section=footer" width="100%" alt="" />
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:10254B,50:1557A2,100:DF2947&height=120&section=footer" width="100%" alt="" />
 
 </div>
