@@ -1,13 +1,13 @@
 <div align="center">
 
-<a href="https://flurrypost-polar-dash.kabir-muni-3583.chatgpt.site/"><img src="https://raw.githubusercontent.com/KABIR200822/GAME-I-THON/readme-media/polar-dash.svg" width="100%" alt="Polar Dash — animated winter banner. Click to play." /></a>
+<a href="https://kabir200822.github.io/GAME-I-THON/"><img src="https://raw.githubusercontent.com/KABIR200822/GAME-I-THON/readme-media/polar-dash.svg" width="100%" alt="Polar Dash — animated winter banner. Click to play." /></a>
 
 <img src="https://readme-typing-svg.demolab.com?font=Space+Mono&weight=600&size=20&duration=2800&pause=900&color=469CEB&center=true&vCenter=true&width=650&lines=THE+NORTH+POLE+IS+CALLING;COLLECT.+DODGE.+SURVIVE.;45+SECONDS.+ONE+LIFE." alt="Collect. Dodge. Survive." />
 
-[![PLAY THE GAME](https://img.shields.io/badge/PLAY_THE_GAME-%E2%96%B6-DF2947?style=for-the-badge&labelColor=10254B)](https://flurrypost-polar-dash.kabir-muni-3583.chatgpt.site/)
+[![PLAY THE GAME](https://img.shields.io/badge/PLAY_THE_GAME-%E2%96%B6-DF2947?style=for-the-badge&labelColor=10254B)](https://kabir200822.github.io/GAME-I-THON/)
 [![SOURCE](https://img.shields.io/badge/SOURCE-GITHUB-164B87?style=for-the-badge&logo=github)](https://github.com/KABIR200822/GAME-I-THON)
 
-**[Launch Polar Dash in your browser](https://flurrypost-polar-dash.kabir-muni-3583.chatgpt.site/)**
+**[Launch Polar Dash in your browser](https://kabir200822.github.io/GAME-I-THON/)**
 
 </div>
 
@@ -94,11 +94,11 @@ Prize wheel rewards are demonstration prizes only, with no cash value or redempt
 
 ## THE FINAL CHALLENGE
 
-<a href="https://flurrypost-polar-dash.kabir-muni-3583.chatgpt.site/"><img src="https://raw.githubusercontent.com/KABIR200822/GAME-I-THON/readme-media/polar-dash-showcase.svg" width="100%" alt="Beat the blizzard — click to start your run" /></a>
+<a href="https://kabir200822.github.io/GAME-I-THON/"><img src="https://raw.githubusercontent.com/KABIR200822/GAME-I-THON/readme-media/polar-dash-showcase.svg" width="100%" alt="Beat the blizzard — click to start your run" /></a>
 
 <img src="https://readme-typing-svg.demolab.com?font=Space+Mono&weight=700&size=22&duration=2600&pause=800&color=F4C542&center=true&vCenter=true&width=650&lines=YOUR+SLED+IS+WAITING;CHASE+THE+HIGH+SCORE;SEE+YOU+AT+THE+NORTH+POLE" alt="Your sled is waiting" />
 
-[![PLAY NOW](https://img.shields.io/badge/PLAY_NOW-DF2947?style=for-the-badge&logo=gamepad&logoColor=white)](https://flurrypost-polar-dash.kabir-muni-3583.chatgpt.site/)
+[![PLAY NOW](https://img.shields.io/badge/PLAY_NOW-DF2947?style=for-the-badge&logo=gamepad&logoColor=white)](https://kabir200822.github.io/GAME-I-THON/)
 [![STAR PROJECT](https://img.shields.io/badge/STAR_PROJECT-FFC52F?style=for-the-badge&logo=github&logoColor=10254B)](https://github.com/KABIR200822/GAME-I-THON/stargazers)
 
 **FLURRYPOST / POLAR DASH**
