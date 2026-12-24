@@ -361,6 +361,8 @@ dialog .badge { width:62px; height:62px; margin:-8px auto 6px; filter:drop-shado
 }
 @media(prefers-reduced-motion:reduce) {#celebration{display:none!important}}
 
+
+/* A compact local profile, without adding another row to the title screen. */
 .homeMeta {display:flex;align-items:center;justify-content:center;gap:7px;max-width:min(92vw,380px)}
 .homeMeta .best {flex:none;font-size:clamp(14px,2.2vh,21px)}
 .profile-chip {display:inline-flex;gap:7px;align-items:center;min-width:0;max-width:100%;min-height:33px;padding:5px 9px;background:#e5f5ff;color:#153f79;border:1px solid #90bbdf;border-radius:20px;font-size:14px;font-weight:850}
@@ -380,3 +382,18 @@ dialog .badge { width:62px; height:62px; margin:-8px auto 6px; filter:drop-shado
 #standings li {grid-template-columns:2em minmax(0,1fr) auto}
 #standings li span:nth-child(2) {overflow-wrap:anywhere;min-width:0}
 
+/* Practice is visibly separate from the competitive HUD. */
+#practiceTop {position:absolute;left:50%;top:var(--top);transform:translateX(-50%);display:grid;justify-items:center;gap:7px;max-width:60vw;white-space:nowrap}
+#practiceTitle {background:#10346de8;border:1px solid #b5e3ff;border-radius:24px;padding:5px 15px;font-size:clamp(15px,2.8vw,22px);color:#fff}
+.practice-skip {background:#10346ddd;border:1px solid #b5e3ff99;border-radius:18px;color:#fff;padding:5px 11px;min-height:30px;font-size:12px;font-weight:800;text-shadow:none}
+#app[data-mode=training] #guide {bottom:max(9%,78px);max-width:92%;font-size:clamp(14px,2.4vw,19px);color:#fff5b4;border-color:#ffda65;}
+#app[data-mode=training] #callout {font-size:clamp(31px,5vw,62px)}
+@media(max-height:540px) and (orientation:landscape) {
+  #practiceTop {top:9px;gap:3px}
+  #app[data-mode=training] #guide {bottom:16%;font-size:13px}
+}
+@media(max-width:360px) {
+  .homeMeta {gap:5px}
+  .homeMeta .best {font-size:13px}
+  #profileHome {font-size:12px;max-width:51vw;min-height:30px}
+}

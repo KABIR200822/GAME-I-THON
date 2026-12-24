@@ -118,6 +118,7 @@ const $ = id => document.getElementById(id);
 const app = $('app'), scene = $('scene'), track = $('track'), weather = $('weather');
 const bg = scene.getContext('2d'), ctx = track.getContext('2d'), sky = weather.getContext('2d');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const coarsePointer=matchMedia('(pointer:coarse)');
 const {abs, sin, cos, PI, min, max, floor, ceil, round, pow} = Math;
 const tau = PI * 2;
 const clamp = (x, a, b) => min(b, max(a, x));
@@ -131,13 +132,12 @@ const qualityTiers=[
   {name:'performance',rate:30,density:.55,ratio:1.25,lines:4}
 ];
 let qualityPreference='auto', weatherTier=0, snowElapsed=0;
-let hapticsOn=false, guideSeen=false, guideEnabled=true;
+let hapticsOn=false, tutorialSeen=false;
 try {
   const choice=localStorage.getItem('fp-quality');
   if(['auto',...qualityTiers.map(t=>t.name)].includes(choice))qualityPreference=choice;
   hapticsOn=localStorage.getItem('fp-haptics')==='on';
-  guideSeen=localStorage.getItem('fp-guide-seen')==='yes';
-  guideEnabled=localStorage.getItem('fp-guide')!=='off';
+  tutorialSeen=localStorage.getItem('fp-tutorial-complete')==='yes'||localStorage.getItem('fp-guide')==='off';
 } catch {}
 if(qualityPreference!=='auto')weatherTier=qualityTiers.findIndex(t=>t.name===qualityPreference);
 let weatherSampleTime=0, weatherFrames=0, slowWindows=0, fastWindows=0;
@@ -566,7 +566,7 @@ function courier(c,x,y,scale,lean,t,jump,hit) {
 
 const duration=game.duration;
 let accumulator=0;
-let run, pausedFrom, lastFrame, touch, best=0, soundOn=true, audio;
+let run, practice, pausedFrom, lastFrame, touch, best=0, soundOn=true, audio;
 try {
   best=Number(localStorage.getItem('fp-best'))||0;
   soundOn=localStorage.getItem('fp-sound')!=='off';
@@ -661,7 +661,6 @@ function setupPreferences() {
   $('haptics').checked=hapticsOn;
   $('haptics').disabled=typeof navigator.vibrate!=='function';
   $('hapticStatus').textContent=$('haptics').disabled?'Unavailable in this browser':hapticsOn?'Enabled':'Off by default';
-  $('beginner').checked=guideEnabled;
 }
 $('graphics').onchange=()=>{
   qualityPreference=$('graphics').value;
@@ -677,23 +676,17 @@ $('haptics').onchange=()=>{
   if(hapticsOn)haptic(18);
   else if(typeof navigator.vibrate==='function'){try{navigator.vibrate(0)}catch{}}
 };
-$('beginner').onchange=()=>{
-  guideEnabled=$('beginner').checked;
-  guideSeen=false;
-  save('fp-guide',guideEnabled?'on':'off');
-  save('fp-guide-seen','no');
-  if(run) {
-    run.training=guideEnabled;
-    if(!guideEnabled)$('guide').textContent='';
-  }
-};
 setupPreferences();
 
 function setMode(next) {
+  if((mode==='home')!==(next==='home'))staticWeather=false;
   mode=next; app.dataset.mode=mode;
   const home=mode==='home';
   $('home').hidden=$('help').hidden=$('leaders').hidden=!home;
   $('hud').hidden=$('pause').hidden=home||next==='end';
+  const training=next==='training'||(next==='paused'&&!!practice);
+  $('practiceTop').hidden=next!=='training';
+  $('points').hidden=$('timer').hidden=$('pace').hidden=training;
   $('track').setAttribute('aria-hidden',String(home));
   if (home) ctx.clearRect(0,0,w,h);
   touch=null;
@@ -718,28 +711,120 @@ function hud() {
   $('speed').textContent=run.speed.toFixed(2)+'× speed';
   $('combo').hidden=run.streak<5;
 }
+function closeMenus(){
+  for(const dialog of [profile,board,challenge,panel]) if(dialog.open)dialog.close();
+}
 function launch(daily=false){
-  for(const dialog of [board,challenge,panel]) if(dialog.open) dialog.close();
-  unlock(); fx('tap');
+  if(!tutorialSeen)startPractice(daily);
+  else startRun(daily);
+}
+function startRun(daily=false){
+  closeMenus(); unlock(); fx('tap');
   const date=game.day();
   const seed=daily?game.dailySeed(date):floor(Math.random()*4294967296);
-  run={...game.start(seed),board:daily?date:'classic',previous:daily?localBest(date):best,count:2.25,particles:[],trail:[],message:0,training:guideEnabled&&!guideSeen};
-  const touchControls=tall||matchMedia('(pointer:coarse)').matches;
-  $('guide').textContent=run.training?(touchControls?'Swipe left/right to steer · Swipe up to jump':'← → Steer · Space to jump'):'One life · Survive 45 seconds';
+  // The competitive run is always freshly seeded and never inherits practice state.
+  practice=null;
+  run={...game.start(seed),board:daily?date:'classic',previous:daily?localBest(date):best,count:2.25,particles:[],trail:[],message:0};
+  $('guide').textContent='One life · Survive 45 seconds';
   setMode('ready'); announce('3',3); hud(); drawScene(); lastFrame=performance.now(); accumulator=0;
 }
 function home(){
-  if(panel.open) panel.close();
+  closeMenus();
   $('best').textContent=best; setMode('home'); drawScene();
-  run=null;
+  run=null; practice=null; accumulator=0;
+  $('guide').textContent='';
 }
 function move(d) {
-  if(mode!=='playing')return;
-  if(game.steer(run,d)){
-
-    fx(d?'move':'hop');
-  }
+  if(mode!=='playing'&&mode!=='training')return;
+  if(game.steer(run,d))fx(d?'move':'hop');
 }
+
+// Three unscored lessons use the same movement, jump and collision rules.
+// Only the practice clock is slowed. No score or prize is ever saved here.
+const lessons=[
+  {kind:'bar',distance:1.2},
+  {kind:'wall',distance:2.1},
+  {kind:'barrier',distance:2.1}
+];
+function startPractice(nextDaily=null){
+  closeMenus(); unlock(); fx('tap');
+  practice={nextDaily,stage:0,rate:1,feedback:0};
+  run={...game.start(0),particles:[],trail:[],message:0,board:'practice',previous:0};
+  setMode('training'); announce('');
+  beginLesson(0);
+  drawScene(); lastFrame=performance.now(); accumulator=0;
+}
+function beginLesson(stage,retry=false){
+  const lesson=lessons[stage];
+  practice.stage=stage; practice.feedback=0;
+  const lane=retry?practice.lane:run.lane;
+  practice.lane=lane;
+  practice.safe=lane===1?0:lane+1;
+  practice.z=run.z+lesson.distance;
+  // Retry only this obstacle. Keep the scenery and road moving continuously.
+  Object.assign(run,{done:false,lives:1,hit:0,hop:0,lane,x:lane,lean:0,score:0,streak:0,bars:0});
+  // Long practice retries must never hit the competitive 45-second end condition.
+  if(run.tick>=(duration-3)*game.hz){run.tick=0;run.time=0;run.trail.length=0;}
+  run.rows=[{kind:lesson.kind,z:practice.z,lane,wrapper:'melt'}];
+  if(lesson.kind==='wall')run.rows.unshift({kind:'bar',z:practice.z,lane:practice.safe,wrapper:'crisp'});
+  $('practiceTitle').textContent='Practice · '+(stage+1)+'/3';
+  if(retry)announce('Try again',.45);
+  updatePracticeCue();
+}
+function finishPractice(){
+  const next=practice.nextDaily;
+  tutorialSeen=true; save('fp-tutorial-complete','yes');
+  practice=null;
+  if(next===null)home();
+  else startRun(next);
+}
+function practiceCue(){
+  if(practice.feedback)return {text:practice.stage===2?'Ready for delivery!':'Next lesson…',direction:'done'};
+  const mobile=coarsePointer.matches;
+  const stage=practice.stage, distance=practice.z-run.z;
+  if(stage===0)return {text:'Collect the chocolate',direction:'down',lane:practice.lane};
+  if(stage===1){
+    const side=practice.safe>practice.lane?'right':'left';
+    return {text:'Dodge the red X · '+(mobile?'Swipe '+side:side==='right'?'Press →':'Press ←'),direction:side,lane:practice.safe};
+  }
+  const jumpNow=distance<=run.speed*14/game.hz;
+  return {text:jumpNow?(mobile?'Jump now · Swipe up':'Jump now · Space'):'Yellow hurdle · Get ready',direction:jumpNow?'up':'wait',lane:practice.lane};
+}
+function updatePracticeCue(){
+  const cue=practice.cue=practiceCue();
+  if($('guide').textContent!==cue.text)$('guide').textContent=cue.text;
+}
+function practiceStep(){
+  const dt=1/game.hz;
+  if(run.message>0&&(run.message-=dt)<=0)announce('');
+  game.advance(run,value=>{
+    if(value>0)burst(run.x,'','#ffde3b',6);
+  });
+  if(practice.feedback){
+    if(--practice.feedback===0){
+      const next=practice.stage+1;
+      if(next===lessons.length){finishPractice();return}
+      beginLesson(next);
+    }
+  } else if(run.z>=practice.z){
+    const aligned=abs(run.x-practice.lane)<.5;
+    const passed=practice.stage===0?run.bars>0:!run.done&&(practice.stage===1?!aligned:aligned);
+    if(passed){
+      practice.feedback=18;
+      fx('bar'); haptic(12); announce('Nice!',.4);
+    }else{
+      fx('tap'); beginLesson(practice.stage,true);
+    }
+  }
+  updatePracticeCue();
+  updateEffects(dt);
+}
+function practiceTimeScale(dt){
+  const target=practice.stage>0&&!practice.feedback&&practice.z-run.z<1.6?.44:1;
+  practice.rate+=(target-practice.rate)*min(1,dt*9);
+  return practice.rate;
+}
+
 function burst(lane,caption,color,amount) {
   const x=w/2+lane*laneWidth, y=nearY-heroSize()*.74;
   if(caption) run.particles.push({x,y:y-heroSize()*.33,dy:-h*.24,dx:0,life:.65,caption,color});
@@ -890,39 +975,21 @@ function step() {
       else if(run.streak===5)announce('2× bars!',.68);
     }
   });
-  if(run.training&&run.z>=.3&&oldZ<.3) {
-    $('guide').textContent='Collect chocolates · 5 in a row unlocks 2× bars';
-  }
-  if(run.z>=2.1 && oldZ<2.1) {
-    $('guide').textContent='';
-    // The first red wall blocks the centre, so the next bar marks a safe lane.
-    let nextBar;
-    for(let i=run.rows.length-1;i>=0;i--) {
-      if(run.rows[i].kind==='bar') { nextBar=run.rows[i]; break }
-    }
-    if(nextBar&&run.training) {
-      const direction=nextBar.lane<0?'left':'right';
-      announce((run.lane===nextBar.lane?'Stay ':'Go ')+direction+'!',.65);
-      $('guide').textContent='Red X: switch lanes to dodge';
-    }
-  }
-  if(run.z>=5.13&&oldZ<5.13&&run.training) {
-    announce('Jump or dodge!',.65);
-    $('guide').textContent='Yellow hurdle: jump or switch lanes';
-  }
-  if(run.z>=6.65&&run.training) {
-    $('guide').textContent='';
-    run.training=false; guideSeen=true;
-    save('fp-guide-seen','yes');
-  }
+  if(run.z>=2.1&&oldZ<2.1)$('guide').textContent='';
   if(run.time>=duration-5 && oldTime<duration-5) announce('Final push!',.77);
   if(run.tick%6===0||oldStreak!==run.streak||ceil(duration-oldTime)!==ceil(duration-run.time)||run.hit===.42)hud();
   if(run.done){ finish(run.lives>0); return }
+  updateEffects(dt);
+}
+function updateEffects(dt){
   for(const p of run.particles){
     p.x+=p.dx*dt; p.y+=p.dy*dt; p.life-=dt;
     if(!p.caption) p.dy+=dt*h*.73;
   }
-  run.particles=run.particles.filter(p=>p.life>0);
+  // Compact expired particles in place instead of allocating a new array per tick.
+  let active=0;
+  for(const p of run.particles)if(p.life>0)run.particles[active++]=p;
+  run.particles.length=active;
   if(!run.trail.length || run.time-run.trail[0].t>.02) run.trail.unshift({x:run.x,z:run.z,t:run.time,jump:run.hop>0});
   if(run.trail.length>24) run.trail.pop();
 }
@@ -1002,11 +1069,35 @@ function speedLines(c,t,speed) {
   }
   c.globalAlpha=1;
 }
+function drawPracticeHint(c){
+  if(mode!=='training'||practice.feedback)return;
+  const cue=practice.cue, distance=max(0,practice.z-run.z);
+  const a=scaleAt(max(.5,distance+.35)), b=1;
+  const mid=w/2, lane=cue.lane, edge=.36;
+  path(c,[mid+a*(lane-edge)*laneWidth,ground(a),mid+a*(lane+edge)*laneWidth,ground(a),
+    mid+b*(lane+edge)*laneWidth,ground(b),mid+b*(lane-edge)*laneWidth,ground(b)],'#ffe46b2b','#ffdf5a8a',1.5);
+  if(cue.direction==='wait')return;
+  // Outlined arrows stay above or beside the artwork, never on its hit line.
+  const size=clamp(laneWidth*.22,16,34);
+  const pulse=reduced.matches?1:.84+.16*sin(run.time*9);
+  let x=mid+cue.lane*laneWidth, y=nearY-heroSize()*1.45, angle=PI;
+  if(cue.direction==='down'){
+    const k=scaleAt(distance);
+    x=mid+cue.lane*laneWidth*k; y=ground(k)-heroSize()*.85*k-size;
+  }else if(cue.direction==='up'){
+    x=mid+(run.lane+(run.lane===1?-.57:.57))*laneWidth; y=nearY-heroSize()*.65; angle=0;
+  }else {angle=cue.direction==='right'?PI/2:-PI/2;x=mid+practice.lane*laneWidth+(cue.direction==='right'?1:-1)*laneWidth*.55;}
+  c.save();c.translate(x,y);c.rotate(angle);c.scale(pulse,pulse);
+  path(c,[0,-size*.8,size*.65,0,size*.24,0,size*.24,size*.75,-size*.24,size*.75,-size*.24,0,-size*.65,0],
+    '#fff388','#0b2854',3);
+  c.restore();
+}
 function showRun() {
   const c=ctx, t=run.time, z=run.z, s=heroSize();
   c.clearRect(0,0,w,h);
   road(t,z);
-  speedLines(c,t,run.speed);
+  if(mode!=='training')speedLines(c,t,run.speed);
+  drawPracticeHint(c);
   const jump=game.height(run), x=w/2+laneWidth*run.x, y=nearY-jump*s*.94;
   // Curved marks left in the snow by the runners.
   for(let i=1;i<run.trail.length;i++){
@@ -1021,7 +1112,7 @@ function showRun() {
   }
   // Rows are sorted farthest to nearest. Only visit the visible suffix,
   // retaining the original far-to-near draw order.
-  const viewDistance=min(7.5,(duration-t)*run.speed);
+  const viewDistance=mode==='training'?7.5:min(7.5,(duration-t)*run.speed);
   let first=run.rows.length;
   while(first>0 && run.rows[first-1].z-z<=viewDistance)first--;
   for(let i=first;i<run.rows.length;i++) {
@@ -1211,6 +1302,7 @@ function showPanel(title,action) {
   $('heading').textContent=title;
   $('rules').hidden=mode!=='home';
   $('polishSettings').hidden=mode==='end';
+  $('replayTutorial').hidden=mode!=='home';
   if(mode!=='end')$('celebration').hidden=true;
   if(mode!=='end') {
     delete panel.dataset.result;
@@ -1225,7 +1317,7 @@ function showPanel(title,action) {
   $(mode==='end'&&run.won?'spin':'mainAction').focus({preventScroll:true}); panel.scrollTop=0;
 }
 function pause(){
-  if(mode!=='playing' && mode!=='ready') return;
+  if(mode!=='playing'&&mode!=='ready'&&mode!=='training')return;
   pausedFrom=mode;
   setMode('paused'); showPanel('Paused','Resume');
 }
@@ -1242,6 +1334,8 @@ $('pause').onclick=pause;
 $('close').onclick=closePanel;
 $('back').onclick=home;
 $('start').onclick=()=>launch();
+$('skipTutorial').onclick=()=>{if(mode==='training')finishPractice()};
+$('replayTutorial').onclick=()=>startPractice(null);
 $('mainAction').onclick=()=>mode==='paused'?resume():launch(mode==='end'&&run.board!=='classic');
 $('help').onclick=()=>{unlock();fx('tap');showPanel('How to play','Play now')};
 $('sound').onclick=()=>{
@@ -1292,6 +1386,7 @@ window.addEventListener('keydown',e=>{
   if(['Escape','KeyP'].includes(e.code)&&!e.repeat){e.preventDefault();pause();return}
   const keys={ArrowLeft:-1,KeyA:-1,ArrowRight:1,KeyD:1,ArrowUp:0,Space:0,KeyW:0};
   if(e.code in keys) {
+    if(e.code==='Space'&&document.activeElement===$('skipTutorial'))return;
     e.preventDefault();
     if(!e.repeat) move(keys[e.code]);
   }
@@ -1301,7 +1396,7 @@ for(const btn of document.querySelectorAll('[data-move]')) {
   btn.addEventListener('click',e=>{if(!e.detail)move(Number(btn.dataset.move))});
 }
 track.addEventListener('pointerdown',e=>{
-  if(!e.isPrimary || (mode!=='playing' && mode!=='ready')) return;
+  if(!e.isPrimary||(mode!=='playing'&&mode!=='ready'&&mode!=='training'))return;
   track.setPointerCapture(e.pointerId);touch={x:e.clientX,y:e.clientY};
 });
 function swipe(e) {
@@ -1329,12 +1424,16 @@ function frame(now) {
   const rawDt=(now-lastFrame)/1000;
   const dt=clamp(rawDt,0,.29);
   lastFrame=now;
-  if(mode==='playing'||mode==='ready') {
+  if(mode==='training'){
+    accumulator+=dt*game.hz*practiceTimeScale(dt);
+    while(accumulator>=1&&mode==='training'){accumulator--;practiceStep();}
+    if(run&&mode!=='home')showRun();
+  }else if(mode==='playing'||mode==='ready'){
     accumulator+=dt*game.hz;
-    while(accumulator>=1&&mode!=='end'){step();accumulator--}
-    showRun();
+    while(accumulator>=1&&(mode==='ready'||mode==='playing')){accumulator--;step();}
+    if(run)showRun();
   }
-  if(!document.hidden&&!panel.open&&!board.open&&!challenge.open) {
+  if(!document.hidden&&!panel.open&&!board.open&&!challenge.open&&!profile.open) {
     measureWeather(rawDt);
     if(!reduced.matches || !staticWeather) {
       const rate=qualityTiers[weatherTier].rate;
