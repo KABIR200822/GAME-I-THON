@@ -359,8 +359,8 @@ function resetWeatherSample() {
 }
 function resizeWeather() {
   const tier=qualityTiers[weatherTier], ratio=min(dpr,tier.ratio);
-  weather.width=round(w*ratio);
-  weather.height=round(h*ratio);
+  const width=round(w*ratio), height=round(h*ratio);
+  if(weather.width!==width||weather.height!==height){weather.width=width;weather.height=height;}
   sky.setTransform(ratio,0,0,ratio,0,0);
   sky.lineJoin='round'; sky.lineCap='round';
   weather.dataset.quality=tier.name;
