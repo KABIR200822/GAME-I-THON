@@ -1075,11 +1075,16 @@ function drawPracticeHint(c){
   const a=scaleAt(max(.5,distance+.35)), b=1;
   const mid=w/2, lane=cue.lane, edge=.36;
   path(c,[mid+a*(lane-edge)*laneWidth,ground(a),mid+a*(lane+edge)*laneWidth,ground(a),
-    mid+b*(lane+edge)*laneWidth,ground(b),mid+b*(lane-edge)*laneWidth,ground(b)],'#ffe46b2b','#ffdf5a8a',1.5);
+    mid+b*(lane+edge)*laneWidth,ground(b),mid+b*(lane-edge)*laneWidth,ground(b)],'#ffdd5260','#ffe161',3);
+}
+function drawPracticeArrow(c){
+  if(mode!=='training'||practice.feedback)return;
+  const cue=practice.cue, distance=max(0,practice.z-run.z);
   if(cue.direction==='wait')return;
+  const mid=w/2;
   // Outlined arrows stay above or beside the artwork, never on its hit line.
-  const size=clamp(laneWidth*.22,16,34);
-  const pulse=reduced.matches?1:.84+.16*sin(run.time*9);
+  const size=clamp(laneWidth*.32,25,51);
+  const pulse=reduced.matches?1:.93+.07*sin(performance.now()*.009);
   let x=mid+cue.lane*laneWidth, y=nearY-heroSize()*1.45, angle=PI;
   if(cue.direction==='down'){
     const k=scaleAt(distance);
@@ -1089,7 +1094,7 @@ function drawPracticeHint(c){
   }else {angle=cue.direction==='right'?PI/2:-PI/2;x=mid+practice.lane*laneWidth+(cue.direction==='right'?1:-1)*laneWidth*.55;}
   c.save();c.translate(x,y);c.rotate(angle);c.scale(pulse,pulse);
   path(c,[0,-size*.8,size*.65,0,size*.24,0,size*.24,size*.75,-size*.24,size*.75,-size*.24,0,-size*.65,0],
-    '#fff388','#0b2854',3);
+    '#ffdf46','#081c42',4);
   c.restore();
 }
 function showRun() {
@@ -1164,6 +1169,7 @@ function showRun() {
     }else star(c,p.x,p.y,6*unit,p.color,'#fff8c8',1,t*9);
   }
   c.globalAlpha=1;
+  drawPracticeArrow(c);
   if(run.hit>.12 && !reduced.matches){
     c.fillStyle='rgba(247,25,48,'+(run.hit-.12)*.67+')'; c.fillRect(0,0,w,h);
   }
