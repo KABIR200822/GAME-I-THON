@@ -88,7 +88,7 @@ Prize wheel rewards are demonstration prizes only, with no cash value or redempt
 
 </div>
 
-## 06 / Built with
+## 07 / PPT Link
 
 <div align="center">
 
@@ -96,7 +96,7 @@ https://docs.google.com/presentation/d/1WQIt8-pgPKivPhK8U8U0StIslx4HtpkeCdXUDA8o
 
 </div>
 
-## 07 / Team members
+## 08 / Team members
 
 | Name | Student ID |
 |---|---:|
