@@ -12,7 +12,7 @@
 <body>
 <main id="app" data-mode="home">
   <canvas id="scene" aria-hidden="true"></canvas>
-  <canvas id="track" aria-label="Three-lane sled run"></canvas>
+  <canvas id="track" tabindex="-1" aria-label="Three-lane sled run"></canvas>
   <canvas id="weather" aria-hidden="true"></canvas>
 
   <svg class="defs" aria-hidden="true">
@@ -262,8 +262,13 @@
     <div id="pace"><span id="kind" hidden>Daily</span><span id="speed">2.00× speed</span><span id="combo" hidden>2× bars</span></div>
     <div id="callout" role="status"></div>
     <div id="practiceTop" hidden>
-      <span id="practiceTitle">Practice · 1/3</span>
-      <button id="skipTutorial" class="practice-skip">Skip tutorial</button>
+      <div id="practiceTitle">Courier training · 1/3</div>
+      <div id="practiceCoach" data-direction="down" role="status" aria-live="polite" aria-atomic="true">
+        <svg id="coachArrow" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3L44 23H32V44H16V23H4Z" fill="currentColor" stroke="#673d0c" stroke-width="2" stroke-linejoin="round"/></svg>
+        <span id="coachCheck" aria-hidden="true">✓</span>
+        <div class="coach-copy"><strong id="coachAction"></strong><span id="coachInstruction"></span></div>
+      </div>
+      <button id="skipTutorial" class="practice-skip" type="button">Skip practice</button>
     </div>
     <div id="guide" role="status"></div>
     <div id="controls">
@@ -367,6 +372,12 @@
     <p class="hint" id="boardBest"></p>
     <button id="profileBoard" class="profile-chip" aria-label="Edit player name"><span id="boardName"></span><svg aria-hidden="true"><use href="#editIcon"/></svg></button>
     <button class="blue" id="boardPlay">Start daily</button>
+  </dialog>
+  <dialog id="skipConfirm" aria-labelledby="skipTitle">
+    <h2 id="skipTitle">Skip courier training?</h2>
+    <p>Learn the controls without losing a life. You can return to training from Help.</p>
+    <button id="keepPracticing" class="primary" type="button">Keep practicing</button>
+    <button id="confirmSkip" class="link" type="button">Skip practice</button>
   </dialog>
   <dialog id="profile" aria-labelledby="profileTitle">
     <button id="closeProfile" class="round" aria-label="Close"><svg><use href="#closeIcon"/></svg></button>
