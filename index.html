@@ -128,7 +128,7 @@
       <div class="actions">
         <button id="start" class="primary"><svg aria-hidden="true"><use href="#playIcon"/></svg>Play now</button>
         <button id="daily"><svg aria-hidden="true"><use href="#calendar"/></svg>Daily challenge</button>
-        <div class="best"><svg aria-hidden="true"><use href="#cup"/></svg>Best score <strong id="best">0</strong></div>
+        <div class="best"><svg aria-hidden="true"><use href="#cup"/></svg>Beat your best <strong id="best">0</strong></div>
       </div>
     </div>
     <div class="rider" aria-hidden="true">
@@ -251,7 +251,7 @@
     </div>
   </section>
   <section id="hud" hidden>
-    <div class="points"><span id="score">0</span><div id="life" aria-label="3 lives">
+    <div class="points"><span id="score">0</span><span id="target"></span><progress id="meter" max="1" value="0" aria-label="Progress to personal best"></progress><div id="life" aria-label="3 lives">
       <svg><use href="#heart"/></svg><svg><use href="#heart"/></svg><svg><use href="#heart"/></svg>
     </div></div>
     <div class="timer"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><circle cx="16" cy="16" r="13"/><path d="M16 8v9l6 3" stroke-linecap="round"/></svg><span id="time">1:00</span></div>
@@ -280,10 +280,8 @@
       <p id="record"></p>
       <div id="stamp"></div>
       <p id="summary"></p>
-      <div id="submitArea" hidden>
-        <button id="post" class="blue">Post score</button>
-        <p id="postNote" role="status"></p>
-      </div>
+      <p id="nextGoal"></p>
+      <label class="initials">Initials <input id="tag" maxlength="3" autocomplete="off" spellcheck="false" aria-label="Leaderboard initials"><small id="saved"></small></label>
       <div class="resultLinks"><button id="resultsBoard" class="link">Leaderboard</button><button id="share" class="link">Share score</button></div>
     </div>
     <button id="mainAction" class="primary"></button>
@@ -294,7 +292,7 @@
     <svg class="badge" aria-hidden="true"><use href="#calendar"/></svg>
     <h2 id="dailyTitle">Daily challenge</h2>
     <strong id="dateLabel"></strong>
-    <p>Everyone gets the same course today. Try as many times as you like. Your best score counts.</p>
+    <p>Everyone gets the same course today. Try as many times as you like. Beat your best before midnight.</p>
     <div id="dailyBest"><svg aria-hidden="true"><use href="#cup"/></svg>Today’s best <b id="dayScore"></b></div>
     <p class="hint">New course at midnight IST</p>
     <button id="startDay" class="primary">Start daily</button>
@@ -309,14 +307,9 @@
       <button id="classicTab" aria-pressed="false">Classic</button>
     </div>
     <p id="boardDate"></p>
-    <div id="scope" hidden>
-      <button id="global" aria-pressed="true">Global</button>
-      <button id="device" aria-pressed="false">This device</button>
-    </div>
     <p id="boardStatus" role="status"></p>
     <ol id="standings"></ol>
     <p class="hint" id="boardBest"></p>
-    <button class="link" id="withdraw" hidden>Remove my score</button>
     <button class="blue" id="boardPlay">Start daily</button>
   </dialog>
 </main>

@@ -7,8 +7,7 @@ function seeded(seed) {
   };
 }
 
-// The browser and the optional same-origin scoreboard replay the same fixed
-// 60 Hz simulation. A run is identified by its course seed and timed inputs.
+// Fixed 60 Hz steps keep steering and jumps independent of the display refresh rate.
 function polarRules() {
   const duration=60, hz=60, jumpTicks=50;
   const day = (now=Date.now()) => new Date(now+19800000).toISOString().slice(0,10);
@@ -87,82 +86,7 @@ function polarRules() {
     }
     r.done=!r.lives || r.tick>=duration*hz;
   }
-  function replay(seed,moves) {
-    if(!Array.isArray(moves)||moves.length>900) return null;
-    const r=start(seed);
-    let i=0;
-    while(!r.done) {
-      while(i<moves.length && moves[i]?.[0]===r.tick) {
-        const action=moves[i++];
-        if(!Array.isArray(action)||action.length!==2||![-1,0,1].includes(action[1])||!steer(r,action[1]))return null;
-      }
-      advance(r);
-    }
-    return i===moves.length?r:null;
-  }
-  // Random device tags keep free-form text and real names off public boards.
-  function tag(key) {
-    const pick=seeded(parseInt(key.slice(0,8),16));
-    const word=words=>words.split(' ')[Math.floor(pick()*words.split(' ').length)];
-    return word('Snow Frost Pine Merry Icy Cocoa Tinsel Jolly Mint Arctic Cozy Polar')+' '+
-           word('Fox Owl Cub Hare Seal Puffin Lynx Otter Elk Finch Bear Orca')+' '+Math.floor(100+pick()*900);
-  }
-  return {duration,hz,day,dailySeed,start,steer,height,advance,replay,tag};
-}
-
-// Optional host adapter. A static copy uses the local board without a server.
-// Only an explicit Post score action sends a replay. Moves are never stored.
-async function scoreService(request,store) {
-  const game=polarRules();
-  const url=new URL(request.url), board=url.searchParams.get('board');
-  const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
-  const today=game.day(), previous=game.day(Date.now()-120000);
-  if(board!=='classic' && board!==today && board!==previous)return reply({error:'Day closed'},409);
-  if(!store)return reply({error:'Offline'},503);
-  const key='polar-v2/'+board+'.json';
-  const publicRows=rows=>rows.map(({name,score,gifts})=>({name,score,gifts}));
-  if(request.method==='GET') {
-    const object=await store.get(key);
-    return reply({rows:object?publicRows(await object.json()):[],today});
-  }
-  if(request.method!=='POST'||!request.headers.get('Content-Type')?.startsWith('application/json'))return reply({},405);
-  if(request.headers.get('Sec-Fetch-Site')==='cross-site')return reply({},403);
-  if(Number(request.headers.get('Content-Length'))>15000)return reply({},413);
-  let payload;
-  try {
-    const body=await request.text();
-    if(body.length>15000)return reply({},413);
-    payload=JSON.parse(body);
-  } catch {return reply({},400)}
-  const {id,seed,moves,score}=payload||{};
-  if(typeof id!=='string'||!(/^[a-f0-9]{32}$/).test(id))return reply({},400);
-  const remove=payload.action==='withdraw';
-  if(!remove && ((seed>>>0)!==seed || (board!=='classic' && seed!==game.dailySeed(board))))return reply({},400);
-  const result=remove?null:game.replay(seed,moves);
-  if(!remove && (!result||!result.score||result.score!==score))return reply({},422);
-  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id));
-  const player=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
-  const entry=remove?null:{name:game.tag(id),player,score,gifts:result.gifts};
-  // Conditional writes preserve concurrent finishes. Each device gets one best.
-  for(let attempt=0;attempt<6;attempt++) {
-    const object=await store.get(key);
-    const rows=object?await object.json():[];
-    const old=rows.find(row=>row.player===player);
-    if(remove){
-      if(!old)return reply({rows:publicRows(rows)});
-      const remaining=rows.filter(row=>row!==old);
-      if(await store.put(key,JSON.stringify(remaining),{onlyIf:{etagMatches:object.etag}}))
-        return reply({rows:publicRows(remaining)});
-      continue;
-    }
-    if(old && old.score>=score)return reply({rows:publicRows(rows),rank:rows.indexOf(old)+1,kept:true});
-    const updated=rows.filter(row=>row!==old).concat(entry).sort((a,b)=>b.score-a.score).slice(0,20);
-    if(!updated.includes(entry))return reply({rows:publicRows(rows),rank:null});
-    const onlyIf=object?{etagMatches:object.etag}:{etagDoesNotMatch:'*'};
-    if(await store.put(key,JSON.stringify(updated),{onlyIf}))
-      return reply({rows:publicRows(updated),rank:updated.indexOf(entry)+1});
-  }
-  return reply({error:'Busy'},503);
+  return {duration,hz,day,dailySeed,start,steer,height,advance};
 }
 
 const game=polarRules();
@@ -587,6 +511,9 @@ function announce(text,seconds=.8) {
 }
 function hud() {
   $('score').textContent=run.score;
+  const target=run.previous+10;
+  $('target').textContent=run.score>=target?'New best!':'Goal '+target;
+  $('meter').value=Math.min(1,run.score/target);
   const left=ceil(duration-run.time);
   $('time').textContent=left===60?'1:00':'0:'+String(left).padStart(2,'0');
   $('life').setAttribute('aria-label',run.lives===1?'1 life':run.lives+' lives');
@@ -600,7 +527,7 @@ function launch(daily=false){
   unlock(); fx('tap');
   const date=game.day();
   const seed=daily?game.dailySeed(date):floor(Math.random()*4294967296);
-  run={...game.start(seed),board:daily?date:'classic',moves:[],count:2.25,particles:[],trail:[],message:0};
+  run={...game.start(seed),board:daily?date:'classic',previous:daily?localBest(date):best,count:2.25,particles:[],trail:[],message:0};
   $('guide').textContent=tall||matchMedia('(pointer:coarse)').matches?'Swipe to steer • Swipe up to jump':'←  →  Steer     •     Space to jump';
   setMode('ready'); announce('3',3); hud(); drawScene(); lastFrame=performance.now(); accumulator=0;
 }
@@ -612,7 +539,7 @@ function home(){
 function move(d) {
   if(mode!=='playing')return;
   if(game.steer(run,d)){
-    if(run.moves.length<=900)run.moves.push([run.tick,d]);
+
     fx(d?'move':'hop');
   }
 }
@@ -633,7 +560,7 @@ function finish(won) {
     best=run.score;
     save('fp-best',String(best));
   }
-  saveRun();
+  const persisted=saveRun();
   fx(won?'finish':'stop');
   $('total').textContent=run.score;
   $('record').textContent=record?(daily?'New daily best!':'New personal best!'):(daily?'Daily best ':'Best score ')+max(before,run.score);
@@ -644,12 +571,12 @@ function finish(won) {
   const rank=run.gifts>=90?'Polar legend':run.gifts>=50?'Snow ace':'Sled scout';
   $('stamp').textContent=(daily?'Daily':'Classic')+' • '+(won?rank:'Rookie');
   $('share').textContent='Share score';
-  $('submitArea').hidden=!online||!run.score||run.moves.length>900;
-  $('post').disabled=false;
-  $('post').textContent='Post as '+game.tag(player);
-  $('postNote').textContent='Share your score on the global '+(daily?'daily':'classic')+' board.';
+  const goal=max(before,run.score)+10;
+  $('nextGoal').textContent=record?'Next target · '+goal+' points':(goal-run.score)+' more points to beat your best';
+  $('tag').value=run.entry.name;
+  $('saved').textContent=localRows(run.board).includes(run.entry)?(persisted?'Saved on this device':'Saved for this session'):'Outside the top 20';
   announce(''); $('guide').textContent='';
-  showPanel(won?'Delivered!':'Out of hearts','Play again');
+  showPanel(won?'Delivered!':'Out of hearts',max(before,run.score)?'Beat '+max(before,run.score):'Try again');
 }
 function step() {
   const dt=1/game.hz;
@@ -667,7 +594,8 @@ function step() {
       burst(run.x,'−1','#ff5d58',16); fx('hit');
     } else {
       fx('gift'); burst(run.x,'+'+value,'#ffde3b',8);
-      if(run.streak===5)announce('2× gifts!',.68);
+      if(run.previous && run.score>run.previous && run.score-value<=run.previous)announce('New best!',.85);
+      else if(run.streak===5)announce('2× gifts!',.68);
     }
   });
   if(run.z>=2.2 && oldZ<2.2) $('guide').textContent='';
@@ -815,18 +743,14 @@ function showRun() {
   }
 }
 
-// Classic and date-specific boards remain available in all three-file copies.
-// Personal runs live in this browser. Global posting is deliberately opt-in.
+// Both modes keep the top 20 local runs. No account or network is needed.
 const board=$('board'), challenge=$('challenge');
-const online=location.protocol==='https:' && location.hostname.endsWith('.chatgpt.site');
 function load(key,fallback){
   try { return localStorage.getItem(key)||fallback } catch { return fallback }
 }
 function save(key,value){
-  try{ localStorage.setItem(key,value) }catch{}
+  try{ localStorage.setItem(key,value); return true }catch{ return false }
 }
-const player=load('fp-player',Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join(''));
-save('fp-player',player);
 let historyRows=[];
 try{
   const scores=JSON.parse(load('fp-scores','[]'));
@@ -838,12 +762,14 @@ if(best>0 && !historyRows.some(row=>row.board==='classic' && row.score>=best)){
 const localRows=key=>historyRows.filter(row=>row.board===key).sort((a,b)=>b.score-a.score).slice(0,20);
 const localBest=key=>localRows(key)[0]?.score||0;
 function saveRun(){
-  historyRows.unshift({board:run.board,score:run.score,gifts:run.gifts,stamp:Date.now()});
+  run.entry={name:load('fp-name','YOU'),board:run.board,score:run.score,gifts:run.gifts,stamp:Date.now()};
+  historyRows.unshift(run.entry);
   historyRows=localRows('classic').concat(localRows(game.day()));
-  save('fp-scores',JSON.stringify(historyRows));
+  if(run.board!=='classic' && run.board!==game.day()) historyRows.push(run.entry);
+  return save('fp-scores',JSON.stringify(historyRows));
 }
 const formatDay=key=>new Date(key+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'});
-let selected='classic', shared=online, boardRequest=0, currentDay=game.day();
+let selected='classic', currentDay=game.day();
 function setDay(){
   currentDay=game.day();
   $('dateLabel').textContent=formatDay(currentDay);
@@ -855,65 +781,30 @@ setInterval(()=>{
   if(board.open && selected!=='classic'){selected=currentDay;renderBoard()}
 },10000);
 
-async function scoresAPI(key,runData){
-  const controller=new AbortController(), timeout=setTimeout(()=>controller.abort(),8500);
-  try{
-    const options={signal:controller.signal,cache:'no-store',credentials:'omit'};
-    if(runData) Object.assign(options,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(runData)});
-    const response=await fetch('./scores?board='+encodeURIComponent(key),options);
-    if(!response.ok)throw new Error(String(response.status));
-    const result=await response.json();
-    if(!Array.isArray(result.rows))throw new Error('Offline');
-    return result;
-  }finally{clearTimeout(timeout)}
-}
-async function post(){
-  const target=run;
-  $('post').disabled=true;
-  $('postNote').textContent='Checking your run…';
-  try{
-    const {rows,rank,kept}=await scoresAPI(target.board,{seed:target.seed,id:player,moves:target.moves,score:target.score});
-    if(target!==run)return;
-    $('post').textContent=rank?'Rank #'+rank+' • '+game.tag(player):'Run checked';
-    $('postNote').textContent=kept?'Your previous best is still on the board.':rank?'Posted to the global leaderboard.':'You need more points to enter the top 20.';
-    if(board.open && shared && selected===target.board)renderBoard(rows);
-  }catch(error){
-    if(target!==run)return;
-    $('postNote').textContent=error.message==='409'?'That challenge has closed.':error.message==='422'?'Run could not be verified.':'Couldn’t reach the leaderboard. Your local score is saved.';
-    $('post').disabled=error.message==='409';
-  }
-}
+$('tag').oninput=()=>{
+  const field=$('tag');
+  field.value=field.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,3);
+  run.entry.name=field.value||'YOU';
+  save('fp-name',run.entry.name);
+  save('fp-scores',JSON.stringify(historyRows));
+};
+$('tag').onfocus=()=> $('tag').select();
+$('tag').onblur=()=>{if(run)$('tag').value=run.entry.name};
 function mark(id,value){$(id).setAttribute('aria-pressed',String(value))}
-async function renderBoard(postedRows){
-  const ref=++boardRequest;
+function renderBoard(){
   const daily=selected!=='classic';
   const list=$('standings'), status=$('boardStatus');
-  mark('dayTab',daily);mark('classicTab',!daily);mark('global',shared);mark('device',!shared);
-  $('scope').hidden=!online;
+  mark('dayTab',daily);mark('classicTab',!daily);
   $('boardDate').textContent=daily?formatDay(selected)+' · Resets at midnight IST':'All-time scores';
   $('boardBest').textContent='Your best · '+(daily?localBest(selected):best);
   $('boardPlay').textContent=daily?'Start daily':'Play classic';
-  $('withdraw').hidden=true;
-  $('withdraw').textContent='Remove my score';
   list.replaceChildren();
-  status.textContent=shared?'Loading scores…':'';
-  let rows, globalRows=shared;
-  if(shared) {
-    try { rows=postedRows||(await scoresAPI(selected)).rows }
-    catch {globalRows=false}
-  }
-  if(ref!==boardRequest || !board.open)return;
-  if(!globalRows)rows=localRows(selected);
-  const offline=shared && !globalRows;
-  status.textContent=offline?'Global board unavailable. Showing this device.':
-    rows.length?(globalRows?'Top 20 · Best score per player':'Top runs on this device'):
-      (globalRows?'No scores posted yet. Take the first spot!':'Play a round to set your first score.');
+  const rows=localRows(selected);
+  status.textContent=rows.length?'Top 20 runs on this device':'Play a round to set your first score.';
   for(const [i,row] of rows.entries()){
     const line=document.createElement('li');
-    const mine=globalRows && row.name===game.tag(player);
-    if(mine){line.className='mine';$('withdraw').hidden=false}
-    const label=globalRows?row.name+(mine?' · You':''):
-      !row.stamp?'Previous best':new Date(row.stamp).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    if(row===run?.entry)line.className='mine';
+    const label=(row.name||'YOU')+'  ·  '+(row.stamp?new Date(row.stamp).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Previous best');
     for(const content of [i+1,label,row.score]){
       const span=document.createElement('span');
       span.textContent=content;
@@ -924,43 +815,20 @@ async function renderBoard(postedRows){
 }
 function openBoard(key){
   selected=key;
-  shared=online;
+
   board.showModal();
   board.scrollTop=0;
   renderBoard();
 }
-$('leaders').onclick=()=>openBoard(game.day());
+$('leaders').onclick=()=>openBoard('classic');
 $('daily').onclick=()=>{unlock();fx('tap');setDay();challenge.showModal()};
 $('closeDay').onclick=()=>challenge.close();
 $('startDay').onclick=()=>launch(true);
 $('dailyLeaders').onclick=()=>openBoard(game.day());
 $('closeBoard').onclick=()=>board.close();
 $('resultsBoard').onclick=()=>openBoard(run.board);
-$('post').onclick=post;
-$('withdraw').onclick=async()=>{
-  const button=$('withdraw');
-  if(button.textContent==='Remove my score'){
-    button.textContent='Confirm removal';
-    return;
-  }
-  const ref=boardRequest;
-  button.disabled=true;
-  try{
-    const {rows}=await scoresAPI(selected,{action:'withdraw',id:player});
-    if(run?.board===selected){
-      $('post').disabled=false;
-      $('post').textContent='Post as '+game.tag(player);
-      $('postNote').textContent='Your score is no longer public.';
-    }
-    if(ref===boardRequest)renderBoard(rows);
-  }catch{
-    if(ref===boardRequest)$('boardStatus').textContent='Could not remove your score. Try again.';
-  }finally{button.disabled=false}
-};
 $('dayTab').onclick=()=>{selected=game.day();renderBoard()};
 $('classicTab').onclick=()=>{selected='classic';renderBoard()};
-$('global').onclick=()=>{shared=true;renderBoard()};
-$('device').onclick=()=>{shared=false;renderBoard()};
 $('boardPlay').onclick=()=>launch(selected!=='classic');
 
 const panel=$('panel');

@@ -172,19 +172,13 @@ dialog .badge { width:62px; height:62px; margin:-8px auto 6px; filter:drop-shado
 #dailyBest {display:flex; justify-content:center; align-items:center; gap:.4em; font-size:1.26rem; font-weight:850; margin:21px 0 12px}
 #dailyBest svg {width:1.5em; height:1.5em}
 #dailyBest b {color:#194fc2}
-#postNote,#boardStatus,#boardBest,#boardDate {font-size:.925rem; line-height:1.35}
-#post:disabled { background:#165388; box-shadow:none; cursor:default }
-#postNote {color:#365775}
 .resultLinks {display:flex; flex-wrap:wrap; justify-content:center; align-items:center; margin-top:8px}
 .resultLinks .link {margin:0; padding:6px 11px}
 #board h2,#challenge h2 {margin-bottom:12px}
-.tabs,#scope {display:flex; padding:4px; background:#dceafc; border-radius:24px; margin:12px 0 9px}
-.tabs button,#scope button {flex:1; font-weight:850; line-height:2.25; border-radius:22px; font-size:1rem; color:#224777}
+.tabs {display:flex; padding:4px; background:#dceafc; border-radius:24px; margin:12px 0 9px}
+.tabs button {flex:1; font-weight:850; line-height:2.25; border-radius:22px; font-size:1rem; color:#224777}
 .tabs [aria-pressed=true] {color:#fff; background:#194793; box-shadow:0 2px 5px #20498240}
 #boardDate {color:#345886}
-#scope {background:transparent; gap:12px; margin:6px 0}
-#scope button {border-radius:0; border-bottom:3px solid #98bdee}
-#scope [aria-pressed=true]{border-color:#c81c3c;color:#be1835}
 #boardStatus {margin-top:16px;color:#325078}
 #standings {display:grid;gap:4px;padding:0; margin:10px 0; max-height:31dvh; overflow:auto; touch-action:pan-y; list-style:none; font-variant-numeric:tabular-nums}
 #standings:empty {height:1.2em}
@@ -228,3 +222,13 @@ dialog .badge { width:62px; height:62px; margin:-8px auto 6px; filter:drop-shado
   #pace {font-size:14px}
   #standings li{font-size:.9rem}
 }
+
+#target {color:#ffdf4e;font-size:clamp(14px,1.6vw,22px);line-height:1.25}
+#meter {width:clamp(68px,10vw,145px);height:7px;accent-color:#ffda33;border:none;background:#17336e;border-radius:8px;overflow:hidden}
+#meter::-webkit-progress-bar {background:#17336e}
+#meter::-webkit-progress-value {background:#ffda33}
+#nextGoal {margin:12px auto;color:#aa1834;font-weight:900}
+.initials {display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;font-weight:800}
+#tag {width:66px;padding:6px;border:2px solid #6091ca;border-radius:9px;background:white;color:#102959;font:bold 19px system-ui;text-align:center;user-select:text}
+#saved {font-size:14px;color:#275289}
+@media(max-width:380px){#standings li{font-size:13px}}
