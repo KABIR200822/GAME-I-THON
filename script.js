@@ -562,32 +562,79 @@ function updateSound() {
 }
 updateSound();
 
-// Short, non-musical synthetic game effects. No recordings or downloads.
+// Procedural non-musical SFX: short envelopes, icy noise and resonant transients.
+let soundBus, noiseBuffer;
 function unlock() {
-  if (!soundOn) return;
+  if(!soundOn)return;
   try {
-    if(!audio) audio=new (window.AudioContext||window.webkitAudioContext)();
-    if(audio.state==='suspended') audio.resume().catch(()=>{});
-  } catch { audio=null }
+    if(!audio) {
+      audio=new (window.AudioContext||window.webkitAudioContext)();
+      soundBus=audio.createGain();
+      soundBus.gain.value=.7;
+      const limiter=audio.createDynamicsCompressor();
+      soundBus.connect(limiter); limiter.connect(audio.destination);
+      noiseBuffer=audio.createBuffer(1,ceil(audio.sampleRate*.5),audio.sampleRate);
+      const samples=noiseBuffer.getChannelData(0);
+      for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
+    }
+    if(audio.state==='suspended')audio.resume().catch(()=>{});
+    soundBus.gain.value=.7;
+  } catch { audio=null; soundBus=null }
 }
-function fx(event) {
-  if(!soundOn || !audio) return;
-  const settings={
-    tap:[480,280,.075,.075], bar:[800,1720,.125,.09], hit:[145,28,.29,.19],
-    hop:[210,650,.17,.08], finish:[540,1540,.48,.11],
-    stop:[300,68,.45,.09], move:[180,340,.055,.033]
-  };
-  const [from,to,length,volume]=settings[event];
-  const start=audio.currentTime, source=audio.createOscillator(), env=audio.createGain();
-  source.type=event==='hit'?'triangle':'sine';
+function soundEnvelope(source,start,length,volume,attack=.008) {
+  const env=audio.createGain();
+  env.gain.setValueAtTime(.0001,start);
+  env.gain.exponentialRampToValueAtTime(volume,start+attack);
+  env.gain.exponentialRampToValueAtTime(.0001,start+length);
+  source.connect(env); env.connect(soundBus);
+  source.start(start); source.stop(start+length+.005);
+}
+function sweep(from,to,length,volume,type='sine') {
+  const source=audio.createOscillator(), start=audio.currentTime;
+  source.type=type;
   source.frequency.setValueAtTime(from,start);
   source.frequency.exponentialRampToValueAtTime(to,start+length);
-  env.gain.setValueAtTime(.0001,start); env.gain.exponentialRampToValueAtTime(volume,start+.008);
-  env.gain.exponentialRampToValueAtTime(.0001,start+length);
-  source.connect(env); env.connect(audio.destination);
-  source.start(start); source.stop(start+length+.015);
+  soundEnvelope(source,start,length,volume);
 }
-
+function frost(length,volume,frequency,endFrequency,type='bandpass') {
+  const source=audio.createBufferSource(), filter=audio.createBiquadFilter();
+  const start=audio.currentTime;
+  source.buffer=noiseBuffer;
+  filter.type=type; filter.Q.value=.8;
+  filter.frequency.setValueAtTime(frequency,start);
+  filter.frequency.exponentialRampToValueAtTime(endFrequency,start+length);
+  source.connect(filter);
+  // Envelope connects the filter, but starts and stops the buffer source.
+  const env=audio.createGain();
+  env.gain.setValueAtTime(.0001,start);
+  env.gain.exponentialRampToValueAtTime(volume,start+.006);
+  env.gain.exponentialRampToValueAtTime(.0001,start+length);
+  filter.connect(env); env.connect(soundBus);
+  source.start(start); source.stop(start+length+.005);
+}
+function bell(strength=1) {
+  // Simultaneous inharmonic resonances mimic one struck sleigh bell, not a tune.
+  sweep(1480,1450,.19,.12*strength);
+  sweep(3380,3260,.12,.045*strength);
+  frost(.065,.12*strength,6900,3200);
+}
+function fx(event) {
+  if(!soundOn||!audio||audio.state!=='running')return;
+  switch(event) {
+    case 'tap': sweep(580,230,.055,.09,'triangle'); break;
+    case 'move': frost(.075,.09,1800,420); break;
+    case 'hop': sweep(160,820,.15,.11); frost(.14,.1,700,3900); break;
+    case 'bar': bell(); break;
+    case 'combo': bell(1.2); frost(.28,.13,800,8500); break;
+    case 'hit': sweep(130,32,.25,.22,'triangle'); frost(.27,.25,2400,300,'lowpass'); break;
+    case 'stop': sweep(125,45,.36,.18,'triangle'); break;
+    case 'count': sweep(460,390,.08,.12,'triangle'); break;
+    case 'go': sweep(170,1050,.25,.15); frost(.25,.12,600,6400); break;
+    case 'finish': bell(1.35); frost(.46,.19,950,7200); break;
+    case 'spin': frost(.32,.15,400,5300); sweep(120,480,.22,.12); break;
+    case 'reward': bell(1.35); frost(.3,.16,6500,1800); break;
+  }
+}
 function setMode(next) {
   mode=next; app.dataset.mode=mode;
   const home=mode==='home';
@@ -691,6 +738,7 @@ function resetWheel(){
 $('spin').onclick=()=>{
   if(mode!=='end'||!run.won||run.prize!==undefined)return;
   const winner=run;
+  unlock(); fx('spin');
   winner.prize=floor(Math.random()*prizes.length);
   const prize=prizes[winner.prize];
   const turns=5*360-winner.prize*360/prizes.length;
@@ -769,8 +817,8 @@ function step() {
   if(mode==='ready') {
     const prev=ceil(run.count/.75);
     run.count-=dt;
-    if(run.count<=0){setMode('playing');announce('Go!',.65);fx('hop')}
-    else if(ceil(run.count/.75)!==prev){announce(String(prev-1),1);fx('tap')}
+    if(run.count<=0){setMode('playing');announce('Go!',.65);fx('go')}
+    else if(ceil(run.count/.75)!==prev){announce(String(prev-1),1);fx('count')}
     return;
   }
   const oldTime=run.time, oldZ=run.z, oldStreak=run.streak;
@@ -1073,7 +1121,9 @@ $('start').onclick=()=>launch();
 $('mainAction').onclick=()=>mode==='paused'?resume():launch(mode==='end'&&run.board!=='classic');
 $('help').onclick=()=>{unlock();fx('tap');showPanel('How to play','Play now')};
 $('sound').onclick=()=>{
-  soundOn=!soundOn; unlock(); fx('tap'); updateSound();
+  soundOn=!soundOn;
+  if(!soundOn&&soundBus)soundBus.gain.value=0;
+  unlock(); fx('tap'); updateSound();
   try{ localStorage.setItem('fp-sound',soundOn?'on':'off') }catch{}
 };
 // Share the result without including private query strings or local file paths.
