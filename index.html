@@ -43,7 +43,7 @@
   <header>
     <div class="brand" aria-label="FlurryPost">
       <svg viewBox="0 0 72 66" aria-hidden="true">
-        <g transform="rotate(-10 36 33)" stroke-linejoin="round">
+        <g id="flurryPostMark" transform="rotate(-10 36 33)" stroke-linejoin="round">
           <path d="M7 36Q5 7 36 6Q67 7 65 36L59 51H13Z" fill="#0b2353" stroke="#fff" stroke-width="4"/>
           <path d="M14 35C12 18 27 12 36 23C45 12 60 18 58 35L55 47H17Z" fill="white"/>
           <g fill="#071b40"><ellipse cx="25" cy="29" rx="3.2" ry="4.3"/><ellipse cx="47" cy="29" rx="3.2" ry="4.3"/></g>
@@ -284,9 +284,21 @@
       <p class="hint">Swipe left, right or up. On a keyboard, use the arrow keys and Space to jump.</p>
     </div>
     <div id="receipt" hidden>
+      <div id="deliveryHeader" class="receipt-head" hidden>
+        <svg viewBox="0 0 72 66" aria-hidden="true"><use href="#flurryPostMark"/></svg>
+        <div class="receipt-brand"><strong>Flurry<span>Post</span></strong><small>Holiday delivery receipt</small></div>
+        <span class="delivery-status">Delivered</span>
+      </div>
       <div id="stamp"></div>
+      <div id="deliveryRoute" hidden></div>
       <div class="finalScore"><strong id="total"></strong> <span>pts</span></div>
       <p id="record"></p>
+      <dl id="deliveryDetails" hidden>
+        <div><dt>Time</dt><dd id="deliveryTime"></dd></div>
+        <div><dt>Chocolates</dt><dd id="deliveryBars"></dd></div>
+        <div><dt>Courier rank</dt><dd id="deliveryRank"></dd></div>
+      </dl>
+      <div id="receiptReward" hidden><span>Demo reward</span><strong id="deliveryReward"></strong></div>
       <p id="summary"></p>
       <p id="nextGoal"></p>
       <label class="initials">Initials <input id="tag" maxlength="3" autocomplete="off" spellcheck="false" aria-label="Leaderboard initials"><small id="saved"></small></label>

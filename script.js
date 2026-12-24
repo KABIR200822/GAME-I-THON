@@ -683,6 +683,7 @@ function resetWheel(){
   wheel.style.transition='none';
   wheel.style.transform='rotate(0deg)';
   $('ticket').hidden=true;
+  $('deliveryReward').textContent='Spin to reveal';
   $('spin').hidden=false;
   $('spin').disabled=false;
   $('spin').textContent='Spin to win';
@@ -696,6 +697,7 @@ $('spin').onclick=()=>{
   const ms=reduced.matches?0:3600;
   $('spin').disabled=true;
   $('spin').textContent='Spinning…';
+  $('deliveryReward').textContent='Spinning…';
   wheel.style.transition='transform '+ms+'ms cubic-bezier(.13,.66,.14,1)';
   wheel.style.transform='rotate('+turns+'deg)';
   // Keep the reward with the saved run, even if the player leaves during the spin.
@@ -706,10 +708,29 @@ $('spin').onclick=()=>{
     $('spin').hidden=true;
     $('ticket').textContent=prize.reward;
     $('ticket').hidden=false;
+    $('deliveryReward').textContent=prize.reward;
     if(document.activeElement===document.body)$('mainAction').focus({preventScroll:true});
   },ms);
 };
 
+// A courier rank is a score-based label, not a new scoring mechanic.
+function courierRank(score) {
+  const fraction=score/game.limit;
+  return fraction>=.8?'Gold':fraction>=.5?'Silver':'Bronze';
+}
+function renderDeliveryReceipt(won) {
+  $('stamp').hidden=won;
+  for(const id of ['deliveryHeader','deliveryRoute','deliveryDetails','receiptReward'])
+    $(id).hidden=!won;
+  if(!won)return;
+  $('deliveryRoute').textContent=run.board==='classic'?
+    'Classic · North Pole Express':'Daily · '+formatDay(run.board);
+  $('deliveryTime').textContent=floor(run.time)+'s';
+  $('deliveryBars').textContent=run.bars;
+  const rank=courierRank(run.score);
+  $('deliveryRank').textContent=rank;
+  $('deliveryRank').dataset.rank=rank.toLowerCase();
+}
 function finish(won) {
   setMode('end');
   const daily=run.board!=='classic';
@@ -726,9 +747,10 @@ function finish(won) {
   run.won=won;
   panel.dataset.result=won?'victory':'defeat';
   $('stamp').textContent=(daily?'Daily':'Classic')+' · '+floor(run.time)+'s · '+run.bars+(run.bars===1?' bar':' bars');
-  $('summary').textContent=won?'You made it to the village! You earned one spin.':
+  renderDeliveryReceipt(won);
+  $('summary').textContent=won?'Christmas village reached!':
     run.lastHit==='wall'?'You hit the red X. Switch lanes to dodge it.':'You hit a hurdle. Jump just before it or switch lanes.';
-  $('shareLabel').textContent='Share game';
+  $('shareLabel').textContent=won?'Share receipt':'Share game';
   $('manualShare').hidden=true;
   $('prizes').hidden=!won;
   if(won)resetWheel();
