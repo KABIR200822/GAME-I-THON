@@ -267,6 +267,7 @@
 
   <dialog id="panel" aria-labelledby="heading">
     <button id="close" class="round" aria-label="Close"><svg><use href="#closeIcon"/></svg></button>
+    <div id="celebration" aria-hidden="true" hidden><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i><i style="--i:6"></i><i style="--i:7"></i><i style="--i:8"></i><i style="--i:9"></i><i style="--i:10"></i><i style="--i:11"></i><i style="--i:12"></i><i style="--i:13"></i><i style="--i:14"></i><i style="--i:15"></i></div>
     <div id="outcomeArt" hidden>
       <svg class="winner" aria-hidden="true"><use href="#cup"/></svg>
       <svg class="loser" viewBox="0 0 76 68" aria-hidden="true">
@@ -283,6 +284,15 @@
       <div class="rule"><canvas id="wallIcon" width="96" height="96"></canvas><span><b>Dodge the red X.</b> The ice is too tall to jump. One crash ends your run.</span></div>
       <p class="hint">Swipe left, right or up. On a keyboard, use the arrow keys and Space to jump.</p>
     </div>
+    <section id="polishSettings" aria-label="Game settings" hidden>
+      <div class="setting-row"><label for="graphics">Graphics</label><select id="graphics">
+        <option value="auto">Auto</option><option value="ultra">Ultra</option>
+        <option value="balanced">Balanced</option><option value="performance">Performance</option>
+      </select></div>
+      <small id="qualityStatus"></small>
+      <label class="setting-row"><span>Beginner hints</span><input id="beginner" type="checkbox"></label>
+      <label class="setting-row"><span>Vibration <small id="hapticStatus"></small></span><input id="haptics" type="checkbox"></label>
+    </section>
     <div id="receipt" hidden>
       <div id="deliveryHeader" class="receipt-head" hidden>
         <svg viewBox="0 0 72 66" aria-hidden="true"><use href="#flurryPostMark"/></svg>

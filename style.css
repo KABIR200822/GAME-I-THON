@@ -343,3 +343,25 @@ dialog .badge { width:62px; height:62px; margin:-8px auto 6px; filter:drop-shado
   [data-result=victory] #outcomeArt {display:none}
   [data-result=victory] .wheelBox {width:min(100%,205px)}
 }
+
+/* Arcade polish: decorative effects never alter the track or hitboxes. */
+#polishSettings {color-scheme:light;text-align:left;background:#f6fbff;border:1px solid #b7d6eb;border-radius:14px;padding:10px 12px;margin:14px 0 0;color:#163f73}
+.setting-row {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;font-size:14px;font-weight:850}
+.setting-row + .setting-row {border-top:1px solid #e2edf7}
+.setting-row select {font:inherit;color:#153f79;background:#fff;border:1px solid #9abedc;border-radius:8px;padding:6px;max-width:55%}
+.setting-row input {width:21px;height:21px;accent-color:#0a806b;flex:none}
+#polishSettings small {display:block;color:#4a667f;font-size:11px;font-weight:650}
+#qualityStatus {margin-bottom:5px}
+#guide:not(:empty) {width:max-content;max-width:94%;left:50%;transform:translateX(-50%);padding:6px 12px;border-radius:24px;background:#112b5ce6;border:1px solid #b4dfff8c;line-height:1.2;-webkit-text-stroke:0;text-shadow:0 2px #092344;pointer-events:none;font-size:clamp(12px,2.4vw,17px)}
+#pace #combo:not([hidden]) {background:linear-gradient(#ad3528,#8a2526);border-color:#ffdf79;box-shadow:0 0 12px #ffca5980}
+#celebration {position:absolute;inset:0 0 auto;height:150px;overflow:hidden;pointer-events:none;z-index:2}
+#celebration i {position:absolute;left:calc(5% + var(--i) * 6%);top:-12px;width:8px;height:13px;border-radius:2px;background:#15bda2;opacity:0;animation:party 1.45s calc(var(--i) * 34ms) ease-out both}
+#celebration i:nth-child(3n) {background:#ffbe28;width:10px;height:10px;border-radius:50%}
+#celebration i:nth-child(3n + 1) {background:#ef3c54}
+#panel[open][data-result=victory] .delivery-status {animation:delivery-stamp .48s .15s cubic-bezier(.2,1.6,.45,1) both}
+@keyframes party {0%{opacity:0;transform:translateY(-10px) rotate(0)} 15%{opacity:1} 80%{opacity:.8} 100%{opacity:0;transform:translateY(145px) rotate(330deg)}}
+@keyframes delivery-stamp {from{opacity:0;transform:scale(1.65) rotate(-12deg)}to{opacity:1;transform:scale(1)}}
+@media(max-height:540px) and (orientation:landscape) {
+  #guide:not(:empty){bottom:17%;font-size:12px}
+}
+@media(prefers-reduced-motion:reduce) {#celebration{display:none!important}}

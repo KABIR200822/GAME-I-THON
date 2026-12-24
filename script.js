@@ -124,8 +124,22 @@ const clamp = (x, a, b) => min(b, max(a, x));
 let w, h, dpr, tall, unit, horizon, nearY, laneWidth;
 let roadSurface, roadLane;
 let mode = 'home', flakes = [], staticWeather = false;
-// Quality affects decorative weather only, never the fixed 60 Hz rules.
-let weatherLow=false, snowElapsed=0;
+// Only decorative rendering scales down. Track clarity and the simulation never change.
+const qualityTiers=[
+  {name:'ultra',rate:60,density:1,ratio:2,lines:10},
+  {name:'balanced',rate:60,density:.8,ratio:2,lines:7},
+  {name:'performance',rate:30,density:.55,ratio:1.25,lines:4}
+];
+let qualityPreference='auto', weatherTier=0, snowElapsed=0;
+let hapticsOn=false, guideSeen=false, guideEnabled=true;
+try {
+  const choice=localStorage.getItem('fp-quality');
+  if(['auto',...qualityTiers.map(t=>t.name)].includes(choice))qualityPreference=choice;
+  hapticsOn=localStorage.getItem('fp-haptics')==='on';
+  guideSeen=localStorage.getItem('fp-guide-seen')==='yes';
+  guideEnabled=localStorage.getItem('fp-guide')!=='off';
+} catch {}
+if(qualityPreference!=='auto')weatherTier=qualityTiers.findIndex(t=>t.name===qualityPreference);
 let weatherSampleTime=0, weatherFrames=0, slowWindows=0, fastWindows=0;
 let weatherCooldown=0, weatherRetryDelay=8;
 const ink = '#0b2854';
@@ -344,29 +358,32 @@ function resetWeatherSample() {
   weatherSampleTime=weatherFrames=slowWindows=fastWindows=0;
 }
 function resizeWeather() {
-  const ratio=weatherLow?min(dpr,1.25):dpr;
+  const tier=qualityTiers[weatherTier], ratio=min(dpr,tier.ratio);
   weather.width=round(w*ratio);
   weather.height=round(h*ratio);
   sky.setTransform(ratio,0,0,ratio,0,0);
   sky.lineJoin='round'; sky.lineCap='round';
-  weather.dataset.quality=weatherLow?'low':'high';
+  weather.dataset.quality=tier.name;
+  app.dataset.quality=tier.name;
+  $('qualityStatus').textContent='Active: '+tier.name[0].toUpperCase()+tier.name.slice(1);
   staticWeather=false;
   snowElapsed=0;
 }
-function setWeatherQuality(low) {
-  if(weatherLow===low)return;
-  weatherLow=low;
+function setWeatherQuality(tier) {
+  if(weatherTier===tier)return;
+  const dropping=tier>weatherTier;
+  weatherTier=tier;
   resizeWeather();
+  snow(performance.now()*.001,0);
   resetWeatherSample();
-  if(low) {
-    // Increasing retry delays avoid oscillating on marginal devices.
+  if(dropping) {
+    // Back off before trying to restore detail on a marginal device.
     weatherCooldown=weatherRetryDelay;
     weatherRetryDelay=min(32,weatherRetryDelay*2);
-  }
+  } else weatherCooldown=8;
 }
 function measureWeather(dt) {
-  // Ignore background-tab gaps and reduced-motion/static weather.
-  if(reduced.matches || dt<=0 || dt>.5) {
+  if(qualityPreference!=='auto'||reduced.matches||dt<=0||dt>.5) {
     resetWeatherSample();
     return;
   }
@@ -376,13 +393,10 @@ function measureWeather(dt) {
   if(weatherSampleTime<1.5)return;
   const fps=weatherFrames/weatherSampleTime;
   weatherSampleTime=weatherFrames=0;
-  if(!weatherLow) {
-    slowWindows=fps<48?slowWindows+1:0;
-    if(slowWindows>=2)setWeatherQuality(true);
-  } else {
-    fastWindows=weatherCooldown===0 && fps>=57?fastWindows+1:0;
-    if(fastWindows>=3)setWeatherQuality(false);
-  }
+  slowWindows=fps<48?slowWindows+1:0;
+  fastWindows=weatherCooldown===0&&fps>=57?fastWindows+1:0;
+  if(slowWindows>=2&&weatherTier<qualityTiers.length-1)setWeatherQuality(weatherTier+1);
+  else if(fastWindows>=3&&weatherTier>0)setWeatherQuality(weatherTier-1);
 }
 function resize() {
   w=app.clientWidth; h=app.clientHeight;
@@ -409,11 +423,13 @@ function resize() {
 function snow(t,dt) {
   if(reduced.matches&&staticWeather) return;
   staticWeather=true; sky.clearRect(0,0,w,h);
-  for(const flake of flakes) {
-    const s=flake.size, x=flake.x+sin(t*.6+flake.phase)*16;
+  const count=ceil(flakes.length*qualityTiers[weatherTier].density);
+  for(let i=0;i<flakes.length;i++) {
+    const flake=flakes[i];
     flake.y+=flake.speed*dt;
     if(flake.y>h+7) flake.y=-6;
-    const y=flake.y;
+    if(i>=count)continue;
+    const s=flake.size, x=flake.x+sin(t*.6+flake.phase)*16, y=flake.y;
     sky.globalAlpha=(.36+(.5+sin(t*.98+flake.phase)*.5)*.58)*(mode==='home'?1:.53);
     if(mode==='home' && y>h*.125 && y<h*.76 && (tall?abs(x/w-.5)<.31:x>w*.12&&x<w*.85)) sky.globalAlpha*=.35;
     if(s>2.9) oval(sky,x,y,s*1.7,s*1.7,'#fff3');
@@ -635,6 +651,44 @@ function fx(event) {
     case 'reward': bell(1.35); frost(.3,.16,6500,1800); break;
   }
 }
+function haptic(pattern) {
+  if(hapticsOn&&typeof navigator.vibrate==='function') {
+    try { navigator.vibrate(pattern) } catch {}
+  }
+}
+function setupPreferences() {
+  $('graphics').value=qualityPreference;
+  $('haptics').checked=hapticsOn;
+  $('haptics').disabled=typeof navigator.vibrate!=='function';
+  $('hapticStatus').textContent=$('haptics').disabled?'Unavailable in this browser':hapticsOn?'Enabled':'Off by default';
+  $('beginner').checked=guideEnabled;
+}
+$('graphics').onchange=()=>{
+  qualityPreference=$('graphics').value;
+  save('fp-quality',qualityPreference);
+  weatherCooldown=weatherRetryDelay=8;
+  resetWeatherSample();
+  setWeatherQuality(qualityPreference==='auto'?0:qualityTiers.findIndex(t=>t.name===qualityPreference));
+};
+$('haptics').onchange=()=>{
+  hapticsOn=$('haptics').checked;
+  save('fp-haptics',hapticsOn?'on':'off');
+  $('hapticStatus').textContent=hapticsOn?'Enabled':'Off by default';
+  if(hapticsOn)haptic(18);
+  else if(typeof navigator.vibrate==='function'){try{navigator.vibrate(0)}catch{}}
+};
+$('beginner').onchange=()=>{
+  guideEnabled=$('beginner').checked;
+  guideSeen=false;
+  save('fp-guide',guideEnabled?'on':'off');
+  save('fp-guide-seen','no');
+  if(run) {
+    run.training=guideEnabled;
+    if(!guideEnabled)$('guide').textContent='';
+  }
+};
+setupPreferences();
+
 function setMode(next) {
   mode=next; app.dataset.mode=mode;
   const home=mode==='home';
@@ -1088,6 +1142,8 @@ const panel=$('panel');
 function showPanel(title,action) {
   $('heading').textContent=title;
   $('rules').hidden=mode!=='home';
+  $('polishSettings').hidden=mode==='end';
+  if(mode!=='end')$('celebration').hidden=true;
   if(mode!=='end') {
     delete panel.dataset.result;
     $('prizes').hidden=true;
@@ -1213,7 +1269,7 @@ function frame(now) {
   if(!document.hidden&&!panel.open&&!board.open&&!challenge.open) {
     measureWeather(rawDt);
     if(!reduced.matches || !staticWeather) {
-      const rate=weatherLow?30:60;
+      const rate=qualityTiers[weatherTier].rate;
       snowElapsed+=dt;
       // Keep the fractional time so flakes move at the same speed in both tiers.
       const elapsed=floor(snowElapsed*rate+1e-6)/rate;
