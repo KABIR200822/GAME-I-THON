@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://flurrypost-polar-dash.kabir-muni-3583.chatgpt.site/"><img src="assets/polar-dash.svg" width="100%" alt="Polar Dash — animated winter banner. Click to play." /></a>
+<a href="https://flurrypost-polar-dash.kabir-muni-3583.chatgpt.site/"><img src="polar-dash.svg" width="100%" alt="Polar Dash — animated winter banner. Click to play." /></a>
 
 <img src="https://readme-typing-svg.demolab.com?font=Space+Mono&weight=600&size=20&duration=2800&pause=900&color=469CEB&center=true&vCenter=true&width=650&lines=THE+NORTH+POLE+IS+CALLING;COLLECT.+DODGE.+SURVIVE.;45+SECONDS.+ONE+LIFE." alt="Collect. Dodge. Survive." />
 
@@ -20,6 +20,12 @@ Polar Dash is FlurryPost's Christmas-themed three-lane sled runner. Race through
 | RUN TIME | LANES | LIVES | GAME MODES |
 |:---:|:---:|:---:|:---:|
 | **45 sec** | **3** | **1** | **2** |
+
+<div align="center">
+
+<a href="https://flurrypost-polar-dash.kabir-muni-3583.chatgpt.site/"><img src="polar-dash-showcase.svg" width="100%" alt="Original Polar Dash penguin and game feature illustrations" /></a>
+
+</div>
 
 ## 02 / Game workflow
 
@@ -59,17 +65,6 @@ flowchart TD
 | Collision | Ends the run immediately |
 | Victory | Survive 45 seconds to unlock a demo prize spin |
 
-```mermaid
-flowchart LR
-    A[Collect bar] --> B[Increase speed]
-    A --> C[Build streak]
-    C --> D{Five in a row?}
-    D -- No --> E[10 points per bar]
-    D -- Yes --> F[20 points per subsequent bar]
-    F --> G[Miss a bar]
-    G --> E
-```
-
 ## 04 / Controls
 
 | Action | Keyboard | Touch |
@@ -89,7 +84,7 @@ flowchart LR
 
 Prize wheel rewards are demonstration prizes only, with no cash value or redemption.
 
-## 06 / Architecture
+## 06 / Built with
 
 <div align="center">
 
@@ -98,27 +93,6 @@ Prize wheel rewards are demonstration prizes only, with no cash value or redempt
 ![JS](https://img.shields.io/badge/JAVASCRIPT-ENGINE-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
 
 </div>
-
-```mermaid
-flowchart LR
-    A[Keyboard / Touch] --> B[JavaScript game engine]
-    B --> C[Movement and collisions]
-    B --> D[Score and timer]
-    B --> E[Canvas rendering]
-    D --> F[Results and personal best]
-    F --> G[Web Storage]
-    E --> H[HTML / CSS interface]
-```
-
-```text
-GAME-I-THON/
-  assets/
-    polar-dash.svg    Animated README artwork
-  index.html          Game interface and SVG illustrations
-  style.css           Responsive layout and animations
-  script.js           Game logic, rendering and scoring
-  README.md           Project documentation
-```
 
 ---
 
