@@ -723,8 +723,9 @@ function launch(daily=false){
   unlock(); fx('tap');
   const date=game.day();
   const seed=daily?game.dailySeed(date):floor(Math.random()*4294967296);
-  run={...game.start(seed),board:daily?date:'classic',previous:daily?localBest(date):best,count:2.25,particles:[],trail:[],message:0};
-  $('guide').textContent=tall||matchMedia('(pointer:coarse)').matches?'One life • Swipe to steer or jump':'One life • ←  →  Steer • Space to jump';
+  run={...game.start(seed),board:daily?date:'classic',previous:daily?localBest(date):best,count:2.25,particles:[],trail:[],message:0,training:guideEnabled&&!guideSeen};
+  const touchControls=tall||matchMedia('(pointer:coarse)').matches;
+  $('guide').textContent=run.training?(touchControls?'Swipe left/right to steer · Swipe up to jump':'← → Steer · Space to jump'):'One life · Survive 45 seconds';
   setMode('ready'); announce('3',3); hud(); drawScene(); lastFrame=performance.now(); accumulator=0;
 }
 function home(){
@@ -811,6 +812,7 @@ $('spin').onclick=()=>{
     $('ticket').textContent=prize.reward;
     $('ticket').hidden=false;
     $('deliveryReward').textContent=prize.reward;
+    fx('reward'); haptic([15,35,20]);
     if(document.activeElement===document.body)$('mainAction').focus({preventScroll:true});
   },ms);
 };
@@ -847,6 +849,8 @@ function finish(won) {
   $('total').textContent=run.score;
   $('record').textContent=record?(daily?'New daily best!':'New personal best!'):(daily?'Daily best ':'Best score ')+max(before,run.score);
   run.won=won;
+  $('celebration').hidden=!won;
+  if(won)haptic([22,45,30]);
   panel.dataset.result=won?'victory':'defeat';
   $('stamp').textContent=(daily?'Daily':'Classic')+' · '+floor(run.time)+'s · '+run.bars+(run.bars===1?' bar':' bars');
   renderDeliveryReceipt(won);
@@ -879,13 +883,17 @@ function step() {
   if(run.message>0 && (run.message-=dt)<=0) announce('');
   game.advance(run,value=>{
     if(value<0) {
-      burst(run.x,'−1','#ff5d58',16); fx('hit');
+      burst(run.x,'−1','#ff5d58',16); fx('hit'); haptic(75);
     } else {
-      fx('bar'); burst(run.x,'+'+value,'#ffde3b',8);
+      fx(run.streak===5?'combo':'bar'); haptic(run.streak===5?[12,25,18]:8);
+      burst(run.x,'+'+value,'#ffde3b',8);
       if(run.previous && run.score>run.previous && run.score-value<=run.previous)announce('New best!',.85);
       else if(run.streak===5)announce('2× bars!',.68);
     }
   });
+  if(run.training&&run.z>=.3&&oldZ<.3) {
+    $('guide').textContent='Collect chocolates · 5 in a row unlocks 2× bars';
+  }
   if(run.z>=2.1 && oldZ<2.1) {
     $('guide').textContent='';
     // The first red wall blocks the centre, so the next bar marks a safe lane.
@@ -893,12 +901,21 @@ function step() {
     for(let i=run.rows.length-1;i>=0;i--) {
       if(run.rows[i].kind==='bar') { nextBar=run.rows[i]; break }
     }
-    if(nextBar) {
+    if(nextBar&&run.training) {
       const direction=nextBar.lane<0?'left':'right';
       announce((run.lane===nextBar.lane?'Stay ':'Go ')+direction+'!',.65);
+      $('guide').textContent='Red X: switch lanes to dodge';
     }
   }
-  if(run.z>=5.13 && oldZ<5.13) announce('Jump or dodge!',.65);
+  if(run.z>=5.13&&oldZ<5.13&&run.training) {
+    announce('Jump or dodge!',.65);
+    $('guide').textContent='Yellow hurdle: jump or switch lanes';
+  }
+  if(run.z>=6.65&&run.training) {
+    $('guide').textContent='';
+    run.training=false; guideSeen=true;
+    save('fp-guide-seen','yes');
+  }
   if(run.time>=duration-5 && oldTime<duration-5) announce('Final push!',.77);
   if(run.tick%6===0||oldStreak!==run.streak||ceil(duration-oldTime)!==ceil(duration-run.time)||run.hit===.42)hud();
   if(run.done){ finish(run.lives>0); return }
