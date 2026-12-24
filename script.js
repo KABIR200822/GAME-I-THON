@@ -710,9 +710,17 @@ function step() {
   });
   if(run.z>=2.1 && oldZ<2.1) {
     $('guide').textContent='';
-    announce('Dodge!',.55);
+    // The first red wall blocks the centre, so the next bar marks a safe lane.
+    let nextBar;
+    for(let i=run.rows.length-1;i>=0;i--) {
+      if(run.rows[i].kind==='bar') { nextBar=run.rows[i]; break }
+    }
+    if(nextBar) {
+      const direction=nextBar.lane<0?'left':'right';
+      announce((run.lane===nextBar.lane?'Stay ':'Go ')+direction+'!',.65);
+    }
   }
-  if(run.z>=5.13 && oldZ<5.13) announce('Jump!',.52);
+  if(run.z>=5.13 && oldZ<5.13) announce('Jump or dodge!',.65);
   if(run.time>=duration-5 && oldTime<duration-5) announce('Final push!',.77);
   if(run.tick%6===0||oldStreak!==run.streak||ceil(duration-oldTime)!==ceil(duration-run.time)||run.hit===.42)hud();
   if(run.done){ finish(run.lives>0); return }
