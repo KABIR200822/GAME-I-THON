@@ -1076,11 +1076,17 @@ $('sound').onclick=()=>{
   soundOn=!soundOn; unlock(); fx('tap'); updateSound();
   try{ localStorage.setItem('fp-sound',soundOn?'on':'off') }catch{}
 };
-// Share the current game without including private query strings or local file paths.
+// Share the result without including private query strings or local file paths.
 $('share').onclick=async()=>{
   const finished=run;
   const course=run.board==='classic'?'Classic':'Daily '+run.board;
-  const text='I scored '+run.score+' in FlurryPost’s Polar Dash ('+course+'). Can you beat me?';
+  let text='I scored '+run.score+' in FlurryPost’s Polar Dash ('+course+'). Can you beat me?';
+  if(run.won) {
+    text='FlurryPost delivery complete! '+courierRank(run.score)+' courier · '+run.score+
+      ' points · '+run.bars+' chocolate bars · '+floor(run.time)+'s ('+course+').';
+    if(!$('ticket').hidden)text+=' Demo reward: '+$('deliveryReward').textContent+'.';
+    text+=' Can you beat my delivery?';
+  }
   const data={title:'Polar Dash',text};
   if(location.protocol==='https:'||location.protocol==='http:')data.url=location.origin+location.pathname;
   if(navigator.share){
@@ -1091,7 +1097,7 @@ $('share').onclick=async()=>{
   if(run!==finished)return;
   try{
     await navigator.clipboard.writeText(message);
-    if(run===finished)$('shareLabel').textContent=data.url?'Link copied!':'Score copied!';
+    if(run===finished)$('shareLabel').textContent=run.won?'Receipt copied!':data.url?'Link copied!':'Score copied!';
   }catch{
     if(run!==finished)return;
     const field=$('manualShare');
