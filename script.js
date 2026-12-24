@@ -10,9 +10,13 @@ function seeded(seed) {
 // Fixed 60 Hz steps keep steering and jumps independent of the display refresh rate.
 function polarRules() {
   const duration=45, hz=60, jumpTicks=28;
-  const startSpeed=3, maxSpeed=5.6;
-  // Accelerate most in the first few rows, then ease toward the speed limit.
-  const speedAt=score=>startSpeed+(maxSpeed-startSpeed)*score/(score+540);
+  const startSpeed=2, maxSpeed=3;
+  // Score brings some acceleration forward. Every run spends its final second at 3×.
+  function speedAt(time,score) {
+    const progress=Math.min(1,time/(duration-1));
+    const bonus=.4*score/(score+540);
+    return startSpeed+(maxSpeed-startSpeed)*(progress+(1-progress)*bonus);
+  }
   const day = (now=Date.now()) => new Date(now+19800000).toISOString().slice(0,10);
   function dailySeed(date) {
     return Math.imul(Number(date.replaceAll('-','')),2654435761)>>>0;
@@ -84,7 +88,6 @@ function polarRules() {
         if(!aligned) {r.streak=0;continue}
         const value=r.streak>=5?20:10;
         r.bars++; r.streak++; r.score+=value;
-        r.speed=speedAt(r.score);
         if(effect)effect(value);
       } else if(aligned && (item.kind==='wall'||height(r)<.26)) {
         r.lives--; r.hit=.42; r.streak=0; r.lastHit=item.kind;
@@ -92,6 +95,7 @@ function polarRules() {
         if(!r.lives)break;
       }
     }
+    r.speed=speedAt(r.time,r.score);
     r.done=!r.lives || r.tick>=duration*hz;
   }
   // All courses have the same pickup distances. Count a perfect run once
@@ -671,7 +675,7 @@ function finish(won) {
   const high=max(before,run.score);
   const goal=high+10;
   $('nextGoal').textContent=run.score===game.limit?'Perfect score! Every bar collected.':
-    high>=game.limit?'Match your perfect score of '+game.limit:
+    high>=game.limit?'Perfect score target · '+game.limit:
     record?'Next target · '+goal+' points':(goal-run.score)+' more points to beat your best';
   $('tag').value=run.entry.name;
   $('saved').textContent=localRows(run.board).includes(run.entry)?(persisted?'Saved on this device':'Saved for this session'):'Outside the top 20';
@@ -698,13 +702,13 @@ function step() {
       else if(run.streak===5)announce('2× bars!',.68);
     }
   });
-  if(run.z>=1.65 && oldZ<1.65) {
+  if(run.z>=2.1 && oldZ<2.1) {
     $('guide').textContent='';
     announce('Dodge!',.55);
   }
-  if(run.z>=4.8 && oldZ<4.8) announce('Jump!',.52);
+  if(run.z>=5.13 && oldZ<5.13) announce('Jump!',.52);
   if(run.time>=duration-5 && oldTime<duration-5) announce('Final push!',.77);
-  if(oldStreak!==run.streak||ceil(duration-oldTime)!==ceil(duration-run.time)||run.hit===.42)hud();
+  if(run.tick%6===0||oldStreak!==run.streak||ceil(duration-oldTime)!==ceil(duration-run.time)||run.hit===.42)hud();
   if(run.done){ finish(run.lives>0); return }
   for(const p of run.particles){
     p.x+=p.dx*dt; p.y+=p.dy*dt; p.life-=dt;
