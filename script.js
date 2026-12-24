@@ -844,7 +844,7 @@ function finish(won) {
     best=run.score;
     save('fp-best',String(best));
   }
-  const persisted=saveRun();
+  saveRun();
   fx(won?'finish':'stop');
   $('total').textContent=run.score;
   $('record').textContent=record?(daily?'New daily best!':'New personal best!'):(daily?'Daily best ':'Best score ')+max(before,run.score);
@@ -865,8 +865,7 @@ function finish(won) {
   $('nextGoal').textContent=run.score===game.limit?'Perfect score! Every bar collected.':
     high>=game.limit?'Perfect score target · '+game.limit:
     record?'Next target · '+goal+' points':(goal-run.score)+' more points to beat your best';
-  $('tag').value=run.entry.name;
-  $('saved').textContent=localRows(run.board).includes(run.entry)?(persisted?'Saved on this device':'Saved for this session'):'Outside the top 20';
+  updateProfileLabels();
   announce(''); $('guide').textContent='';
   showPanel(won?'Victory!':'Defeat',high>=game.limit?'Play again':high?'Beat '+high:'Try again');
 }
@@ -1080,13 +1079,57 @@ function showRun() {
 }
 
 // Both modes keep the top 20 local runs. No account or network is needed.
-const board=$('board'), challenge=$('challenge');
+const board=$('board'), challenge=$('challenge'), profile=$('profile');
 function load(key,fallback){
   try { return localStorage.getItem(key)||fallback } catch { return fallback }
 }
 function save(key,value){
   try{ localStorage.setItem(key,value); return true }catch{ return false }
 }
+// One local arcade profile. Legacy initials remain attached to older scores.
+const validName=name=>typeof name==='string'&&/^[A-Za-z0-9_]{3,18}$/.test(name);
+function randomName(){
+  const prefixes=['Frost','Cocoa','Snow','Jolly','Arctic','Candy','Merry','Winter'];
+  const suffixes=['Fox','Penguin','Rider','Elf','Courier','Bear','Dash'];
+  return prefixes[floor(Math.random()*prefixes.length)]+suffixes[floor(Math.random()*suffixes.length)]+floor(10+Math.random()*90);
+}
+let playerName=load('fp-profile','');
+if(!validName(playerName)){playerName=randomName();save('fp-profile',playerName);}
+function updateProfileLabels(){
+  for(const id of ['homeName','pauseName','boardName'])$(id).textContent=playerName;
+  $('resultName').textContent=run?.entry?.name||playerName;
+}
+function openProfile(){
+  $('playerName').value=playerName;
+  $('nameError').textContent='';
+  $('playerName').setAttribute('aria-invalid','false');
+  profile.showModal(); $('playerName').focus(); $('playerName').select();
+}
+function changeName(name){
+  if(!validName(name))return false;
+  playerName=name;
+  // Update records owned by this profile; don't overwrite other old initials.
+  for(const row of historyRows)if(row.profile===true)row.name=name;
+  if(run?.entry?.profile===true)run.entry.name=name;
+  save('fp-profile',name);
+  save('fp-scores',JSON.stringify(historyRows));
+  updateProfileLabels();
+  if(board.open)renderBoard();
+  if(run?.entry){$('manualShare').hidden=true;$('shareLabel').textContent=run.won?'Share receipt':'Share game';}
+  return true;
+}
+for(const id of ['profileHome','profilePause','profileResult','profileBoard'])$(id).onclick=openProfile;
+$('profileForm').onsubmit=e=>{
+  e.preventDefault();
+  if(changeName($('playerName').value.trim()))profile.close();
+  else{
+    $('nameError').textContent='Use 3–18 letters, numbers or underscores.';
+    $('playerName').setAttribute('aria-invalid','true');$('playerName').focus();
+  }
+};
+$('closeProfile').onclick=$('cancelProfile').onclick=()=>profile.close();
+updateProfileLabels();
+
 let historyRows=[];
 try{
   const scores=JSON.parse(load('fp-scores','[]'));
@@ -1098,7 +1141,7 @@ if(best>0 && !historyRows.some(row=>row.board==='classic' && row.score>=best)){
 const localRows=key=>historyRows.filter(row=>row.board===key).sort((a,b)=>b.score-a.score).slice(0,20);
 const localBest=key=>localRows(key)[0]?.score||0;
 function saveRun(){
-  run.entry={name:load('fp-name','YOU'),board:run.board,score:run.score,bars:run.bars,stamp:Date.now()};
+  run.entry={name:playerName,profile:true,board:run.board,score:run.score,bars:run.bars,stamp:Date.now()};
   historyRows.unshift(run.entry);
   historyRows=localRows('classic').concat(localRows(game.day()));
   if(run.board!=='classic' && run.board!==game.day()) historyRows.push(run.entry);
@@ -1117,15 +1160,6 @@ setInterval(()=>{
   if(board.open && selected!=='classic'){selected=currentDay;renderBoard()}
 },10000);
 
-$('tag').oninput=()=>{
-  const field=$('tag');
-  field.value=field.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,3);
-  run.entry.name=field.value||'YOU';
-  save('fp-name',run.entry.name);
-  save('fp-scores',JSON.stringify(historyRows));
-};
-$('tag').onfocus=()=> $('tag').select();
-$('tag').onblur=()=>{if(run)$('tag').value=run.entry.name};
 function mark(id,value){$(id).setAttribute('aria-pressed',String(value))}
 function renderBoard(){
   const daily=selected!=='classic';
@@ -1220,9 +1254,9 @@ $('sound').onclick=()=>{
 $('share').onclick=async()=>{
   const finished=run;
   const course=run.board==='classic'?'Classic':'Daily '+run.board;
-  let text='I scored '+run.score+' in FlurryPost’s Polar Dash ('+course+'). Can you beat me?';
+  let text=run.entry.name+' scored '+run.score+' in FlurryPost’s Polar Dash ('+course+'). Can you beat me?';
   if(run.won) {
-    text='FlurryPost delivery complete! '+courierRank(run.score)+' courier · '+run.score+
+    text='FlurryPost delivery complete! '+run.entry.name+' · '+courierRank(run.score)+' courier · '+run.score+
       ' points · '+run.bars+' chocolate bars · '+floor(run.time)+'s ('+course+').';
     if(!$('ticket').hidden)text+=' Demo reward: '+$('deliveryReward').textContent+'.';
     text+=' Can you beat my delivery?';
@@ -1246,7 +1280,7 @@ $('share').onclick=async()=>{
 };
 window.addEventListener('keydown',e=>{
   if(e.altKey||e.metaKey||e.ctrlKey) return;
-  if(board.open||challenge.open)return;
+  if(profile.open||board.open||challenge.open)return;
   if(panel.open) {
     if(mode==='paused'&&e.code==='KeyP'&&!e.repeat) resume();
     return;
