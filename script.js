@@ -805,9 +805,13 @@ function showRun() {
       line(c,xa+3,ground(k),xb+3,ground(l),'#e7f8ff',s*.024*k);
     }
   }
-  for(const item of run.rows) {
-    const delta=item.z-z;
-    if(delta>7.5||delta>(duration-t)*run.speed)continue;
+  // Rows are sorted farthest to nearest. Only visit the visible suffix,
+  // retaining the original far-to-near draw order.
+  const viewDistance=min(7.5,(duration-t)*run.speed);
+  let first=run.rows.length;
+  while(first>0 && run.rows[first-1].z-z<=viewDistance)first--;
+  for(let i=first;i<run.rows.length;i++) {
+    const item=run.rows[i], delta=item.z-z;
     const k=scaleAt(delta), pick=item.kind==='bar';
     const a=w/2+laneWidth*k*item.lane, b=ground(k);
     const scale=k*min(laneWidth*.0086,h*.002);
