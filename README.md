@@ -120,18 +120,6 @@ GAME-I-THON/
   README.md           Project documentation
 ```
 
-## 07 / Run locally
-
-No framework, dependencies or build step required.
-
-```bash
-git clone https://github.com/KABIR200822/GAME-I-THON.git
-cd GAME-I-THON
-python3 -m http.server 8000
-```
-
-Open [localhost:8000](http://localhost:8000), or open `index.html` directly in a browser.
-
 ---
 
 <div align="center">
