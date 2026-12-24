@@ -15,6 +15,7 @@
 
 ## 01 / Mission briefing
 
+
 Polar Dash is FlurryPost's Christmas-themed three-lane sled runner. Race through a snowy landscape, collect chocolates, dodge ice walls and hurdles, and survive long enough to unlock the holiday prize wheel.
 
 | RUN TIME | LANES | LIVES | GAME MODES |
