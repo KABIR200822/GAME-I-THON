@@ -690,7 +690,8 @@ function setMode(next) {
   mode=next; app.dataset.mode=mode;
   const home=mode==='home';
   $('home').hidden=$('help').hidden=$('leaders').hidden=!home;
-  $('hud').hidden=$('pause').hidden=home||next==='end';
+  $('hud').hidden=$('pause').hidden=home||next==='end'||next==='arrival';
+  $('delivered').hidden=next!=='arrival';
   const training=next==='training'||(next==='paused'&&!!practice);
   $('practiceTop').hidden=next!=='training';
   if(next!=='training')delete app.dataset.coach;
@@ -732,9 +733,9 @@ function startRun(daily=false){
   const date=game.day();
   const seed=daily?game.dailySeed(date):floor(Math.random()*4294967296);
   // The competitive run is always freshly seeded and never inherits practice state.
-  practice=null;
+  practice=null; arrivalTime=0;
   run={...game.start(seed),board:daily?date:'classic',previous:daily?localBest(date):best,count:2.25,particles:[],trail:[],message:0};
-  $('guide').textContent='One life · Survive 45 seconds';
+  $('guide').textContent='Deliver Christmas joy · 45 seconds';
   setMode('ready'); announce('3',3); hud(); drawScene(); lastFrame=performance.now(); accumulator=0;
 }
 function home(){
@@ -962,8 +963,7 @@ function renderDeliveryReceipt(won) {
   $('deliveryRank').textContent=rank;
   $('deliveryRank').dataset.rank=rank.toLowerCase();
 }
-function finish(won) {
-  setMode('end');
+function recordResult() {
   const daily=run.board!=='classic';
   const before=daily?localBest(run.board):best;
   const record=run.score>before;
@@ -972,7 +972,12 @@ function finish(won) {
     save('fp-best',String(best));
   }
   saveRun();
-  fx(won?'finish':'stop');
+  return {daily,before,record};
+}
+function finish(won) {
+  setMode('end');
+  const {daily,before,record}=run.result;
+  if(!won||!arrivalTime)fx(won?'finish':'stop');
   $('total').textContent=run.score;
   $('record').textContent=record?(daily?'New daily best!':'New personal best!'):(daily?'Daily best ':'Best score ')+max(before,run.score);
   run.won=won;
@@ -994,8 +999,9 @@ function finish(won) {
     record?'Next target · '+goal+' points':(goal-run.score)+' more points to beat your best';
   updateProfileLabels();
   announce(''); $('guide').textContent='';
-  showPanel(won?'Victory!':'Defeat',high>=game.limit?'Play again':high?'Beat '+high:'Try again');
+  showPanel(won?'Delivery complete!':'Defeat',high>=game.limit?'Play again':high?'Beat '+high:'Try again');
 }
+// Competitive simulation and transient effects
 function step() {
   const dt=1/game.hz;
   if(mode==='ready') {
@@ -1017,16 +1023,26 @@ function step() {
       else if(run.streak===5)announce('2× bars!',.68);
     }
   });
+  // Start each new scenery phase beyond the horizon to avoid visible swaps.
   const horizonRow=floor(run.z/.38)+21;
   if(oldTime<route.lights&&run.time>=route.lights)run.litFrom=horizonRow;
   if(oldTime<route.village&&run.time>=route.village)run.villageFrom=horizonRow;
   if(run.z>=2.1&&oldZ<2.1)$('guide').textContent='';
-  if(run.time>=duration-5 && oldTime<duration-5) announce('Final push!',.77);
+  if(oldTime<route.arrival&&run.time>=route.arrival)announce('Village ahead!',.85);
   if(run.tick%6===0||oldStreak!==run.streak||ceil(duration-oldTime)!==ceil(duration-run.time)||run.hit===.42)hud();
-  if(run.done){ finish(run.lives>0); return }
+  if(run.done){
+    // Persist immediately even if the tab closes during the celebration.
+    run.result=recordResult();
+    if(run.lives&&!reduced.matches){
+      setMode('arrival');
+      burst(run.x,'','#ffffff',26);
+      fx('finish');
+    }else finish(run.lives>0);
+    return;
+  }
   updateEffects(dt);
 }
-function updateEffects(dt){
+function updateParticles(dt){
   for(const p of run.particles){
     p.x+=p.dx*dt; p.y+=p.dy*dt; p.life-=dt;
     if(!p.caption) p.dy+=dt*h*.73;
@@ -1035,6 +1051,9 @@ function updateEffects(dt){
   let active=0;
   for(const p of run.particles)if(p.life>0)run.particles[active++]=p;
   run.particles.length=active;
+}
+function updateEffects(dt){
+  updateParticles(dt);
   if(!run.trail.length || run.time-run.trail[0].t>.02) run.trail.unshift({x:run.x,z:run.z,t:run.time,jump:run.hop>0});
   if(run.trail.length>24) run.trail.pop();
 }
@@ -1096,10 +1115,11 @@ function road(t,z) {
       }
     }
   }
-  const remaining=(duration-t)*run.speed;
-  if(remaining<7.2) {
+  const remaining=(duration-t)*run.speed-arrivalTime*.52;
+  if(!practice&&t>=route.arrival) {
     const s=scaleAt(remaining), y=ground(s);
-    c.save(); c.translate(mid,y); c.scale(s*laneWidth/100,s*laneWidth/100);
+    c.save(); c.translate(mid,y);
+    c.scale(s*laneWidth/100,s*min(laneWidth,h*.32)/100);
     for(const sign of [-1,1]) {
       rect(c,sign*150-5,-166,10,167,4,'white',ink,2);
       for(let k=0;k<10;k++)rect(c,sign*150-4,k*-16-12,8,8,0,'#ec2c46');
@@ -1152,7 +1172,7 @@ function drawPracticeArrow(c){
 function showRun() {
   const c=ctx, t=run.time, z=run.z, s=heroSize();
   c.clearRect(0,0,w,h);
-  road(t,z);
+  road(t,z+arrivalTime*.52);
   if(mode!=='training')speedLines(c,t,run.speed);
   drawPracticeHint(c);
   const jump=game.height(run), x=w/2+laneWidth*run.x, y=nearY-jump*s*.94;
@@ -1495,7 +1515,13 @@ function frame(now) {
   const rawDt=(now-lastFrame)/1000;
   const dt=clamp(rawDt,0,.29);
   lastFrame=now;
-  if(mode==='training'&&!skipConfirm.open){
+  // The finish animation advances only decorative effects after the last scored tick.
+  if(mode==='arrival'){
+    arrivalTime=min(route.celebration,arrivalTime+dt);
+    updateParticles(dt);
+    showRun();
+    if(arrivalTime>=route.celebration)finish(true);
+  }else if(mode==='training'&&!skipConfirm.open){
     if(practiceNeedsInput())accumulator=0;
     else {
       accumulator+=dt*game.hz*practiceTimeScale(dt);

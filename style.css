@@ -426,3 +426,9 @@ dialog .badge { width:62px; height:62px; margin:-8px auto 6px; filter:drop-shado
   .homeMeta .best {font-size:13px}
   #profileHome {font-size:12px;max-width:51vw;min-height:30px}
 }
+
+/* Post-run banner stays clear of the sled and the finish line. */
+#delivered {position:absolute;z-index:4;inset:16% auto auto 50%;transform:translateX(-50%);white-space:nowrap;
+  padding:.35em .7em;background:#0c3763;border:3px solid #ffe277;color:#fff4a5;border-radius:2em;
+  font-size:clamp(20px,5vw,48px);font-weight:950;box-shadow:0 5px 0 #071e46;pointer-events:none}
+#app[data-mode=arrival] .tools {visibility:hidden}
