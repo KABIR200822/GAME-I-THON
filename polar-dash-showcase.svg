@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 320">
+    <defs>
+      <symbol id="cup" viewBox="0 0 36 36">
+        <path d="M10 8H3q0 12 10 12M26 8h7q0 12-10 12" fill="none" stroke="#ffc02f" stroke-width="3.5"/>
+        <path fill="#ffa42d" d="M16 21h4l1 7 6 2v3H9v-3l6-2z"/>
+        <path fill="#ffda3d" d="M8 5h20q0 19-10 19T8 5"/>
+        <path d="M11 6q0 13 5 15" stroke="#fff995" fill="none" stroke-width="2.2"/>
+        <path fill="#e88b23" d="M18 9l1.7 3.1 3.6.6-2.7 2.5.7 3.6-3.3-1.7-3.3 1.7.7-3.6-2.7-2.5 3.6-.6z"/>
+        <path stroke="#ffe456" stroke-width="3.5" stroke-linecap="round" d="M8 5h20M10 31h16"/>
+      </symbol>
+      <symbol id="playIcon" viewBox="0 0 32 36"><path fill="currentColor" d="M4 6Q4 0 10 3L29 15Q33 18 29 21L10 33Q4 36 4 30Z"/></symbol>
+      <symbol id="closeIcon" viewBox="0 0 32 32"><path d="M8 8l16 16M8 24L24 8" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></symbol>
+      <symbol id="heart" viewBox="0 0 36 34">
+        <path d="M18 31C11 26 2 20 2 11 2 1 14-1 18 7 22-1 34 1 34 11Q34 20 18 31" fill="#ff334e" stroke="#fff" stroke-width="2.5"/>
+        <path d="M6 12q0-5 5-5" fill="none" stroke="#ffb3ab" stroke-width="3" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="calendar" viewBox="0 0 36 36">
+        <rect x="3" y="6" width="30" height="27" rx="5" fill="#fff"/>
+        <path fill="#fa394c" d="M3 15V11Q3 6 8 6H28Q33 6 33 11V15Z"/>
+        <path d="M11 4v5M25 4v5" stroke="#ffda39" stroke-width="4" stroke-linecap="round"/>
+        <path d="M11 23l5 4 9-8" stroke="#184b95" stroke-width="3.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+      </symbol>
+    </defs><rect width="1000" height="320" rx="24" fill="#102b59"/><circle cx="190" cy="145" r="125" fill="#234b80"/><svg x="20" y="0" width="340" height="310" viewBox="0 0 690 630">
+        <defs>
+          <linearGradient id="red" x1=".25" y1="0" x2=".62" y2="1"><stop stop-color="#ff5751"/><stop offset=".48" stop-color="#ff213e"/><stop offset="1" stop-color="#b9113b"/></linearGradient>
+          <linearGradient id="fur" x1=".4" y1=".2" x2=".58" y2="1"><stop stop-color="#fffef4"/><stop offset=".56" stop-color="#f8fbff"/><stop offset="1" stop-color="#b8d9fb"/></linearGradient>
+          <linearGradient id="navy" x2=".6" y2=".8"><stop stop-color="#315485"/><stop offset=".58" stop-color="#122858"/><stop offset="1" stop-color="#081838"/></linearGradient>
+          <linearGradient id="foot" x1=".35" y1="0" x2=".62" y2=".9"><stop stop-color="#ffe989"/><stop offset=".36" stop-color="#ffc126"/><stop offset=".8" stop-color="#ff8b18"/><stop offset="1" stop-color="#eb5621"/></linearGradient>
+          <linearGradient id="mint" x2=".2" y2="1"><stop stop-color="#51fad2"/><stop offset=".5" stop-color="#18cb9c"/><stop offset="1" stop-color="#008693"/></linearGradient>
+          <linearGradient id="plank" x1="0" y1=".2" x2=".1" y2="1"><stop stop-color="#ffb739"/><stop offset=".4" stop-color="#f95e29"/><stop offset="1" stop-color="#bb1638"/></linearGradient>
+          <radialGradient id="pink"><stop stop-color="#ff8185"/><stop offset=".65" stop-color="#ff9b99"/><stop offset="1" stop-color="#ffc4ba" stop-opacity=".15"/></radialGradient>
+          <path id="trail" d="M366 287C419 244 437 178 514 187S590 201 644 145L633 195 676 200C605 279 550 244 502 251S437 333 391 341Z"/>
+          <clipPath id="stripe"><use href="#trail"/></clipPath>
+          <g id="present" stroke-linejoin="round">
+            <path d="M-54 8v91H54V8Z" fill="currentColor" stroke="#112852" stroke-width="6"/>
+            <path d="M-51 9v21l102 8V9M31 28v68h20V28" fill="#171960" opacity=".2"/>
+            <path d="M-10 19V96H11V19" fill="#ffb121"/>
+            <path d="M-9 18v76h5V18" fill="#ffda39"/>
+            <rect x="-61" y="-2" width="122" height="28" rx="6" fill="currentColor" stroke="#112852" stroke-width="5.5"/>
+            <path d="M-55 4H54M-45 37V75" stroke="#fff" stroke-width="5" opacity=".39" stroke-linecap="round"/>
+            <path fill="#ffce21" d="M-10 1H11V23H-10Z"/>
+            <path fill="none" stroke="#813122" stroke-width="17" d="M0-4C-70-2-33-71 0-4C70-2 33-71 0-4"/>
+            <path fill="none" stroke="#ffcd1f" stroke-width="11" d="M0-4C-70-2-33-71 0-4C70-2 33-71 0-4"/>
+            <path fill="none" stroke="#fffa96" stroke-width="3" d="M-36-24q7-19 29 8M10-19q16-23 26-5"/>
+            <rect x="-13" y="-16" width="26" height="20" rx="8" fill="#ffab18" stroke="#873727" stroke-width="3.5"/>
+            <path d="M-6-11h9" stroke="#fff065" stroke-width="4.5" stroke-linecap="round"/>
+          </g>
+          <g id="shinyEye">
+            <ellipse rx="21" ry="29" fill="#122448"/>
+            <ellipse cy="-2" rx="20" ry="24" fill="#071427"/>
+            <ellipse cy="20" rx="11" ry="5" fill="#285490"/>
+            <circle r="8" cx="-6" cy="-11" fill="#fff"/><circle r="3.5" cx="7" cy="4" fill="#fff"/>
+          </g>
+          <path id="pom" d="M-32 0Q-37-13-26-18Q-25-30-13-29Q-7-37 5-32Q17-35 23-24Q34-22 32-10Q41-1 34 9Q35 19 25 22Q21 33 10 31Q0 39-10 33Q-21 36-26 25Q-37 23-34 11Q-42 6-32 0"/>
+        </defs>
+        <g transform="rotate(-13 330 490)">
+          <!-- Snow thrown up by the runners -->
+          <g fill="#d6efff">
+            <path d="M271 546Q464 544 608 475L553 512Q635 489 690 451Q648 501 605 518L689 504Q625 549 496 555Z"/>
+            <circle cx="590" cy="491" r="12"/><circle cx="620" cy="476" r="9"/><circle cx="665" cy="430" r="9"/>
+          </g>
+          <g fill="white">
+            <path d="M219 546Q471 543 602 510L581 524Q620 520 665 506Q631 542 514 554Q318 565 219 546"/>
+            <ellipse cx="595" cy="525" rx="19" ry="16"/><ellipse cx="562" cy="534" rx="30" ry="24"/><circle cx="645" cy="486" r="12"/><circle cx="680" cy="466" r="5"/><circle cx="678" cy="522" r="7"/>
+          </g>
+          <!-- Red lacquered toboggan -->
+          <g stroke="#0a214b" stroke-width="7" stroke-linejoin="round">
+            <path d="M101 452Q143 493 198 498L537 502Q565 507 573 481L520 430 130 427Z" fill="#7c1c39"/>
+            <path fill="#ed5734" d="M159 476l15 57h30l-1-56m59 5 4 50h26l10-53m112 8-7 45h26l22-51m29 0-8 51h26l15-57"/>
+            <path d="M77 476Q83 445 117 430L520 427 572 467Q587 493 552 494L139 494Q88 495 77 476Z" fill="url(#plank)"/>
+            <path fill="url(#red)" d="M546 523Q566 517 570 539Q559 548 507 548H142Q37 548 32 472C26 418 105 417 110 453Q112 477 87 477Q69 476 68 458Q54 460 61 480Q79 523 150 523Z"/>
+          </g>
+          <path d="M89 477Q96 465 126 466H555" fill="none" stroke="#ffcf41" stroke-width="8" stroke-linecap="round"/>
+          <path d="M130 482H550M88 512Q112 534 167 533H537Q554 533 559 530" fill="none" stroke="#ff8e4d" stroke-width="6" stroke-linecap="round"/>
+          <path d="M45 466Q45 438 71 440M79 498Q93 515 121 518" fill="none" stroke="#ffe69b" stroke-width="6" stroke-linecap="round"/>
+          <g fill="#ffda38"><circle cx="180" cy="537" r="5"/><circle cx="275" cy="537" r="5"/><circle cx="424" cy="537" r="5"/><circle cx="495" cy="537" r="5"/></g>
+        </g>
+        <g id="parcelStack">
+          <use href="#present" color="#fa324d" transform="translate(433 291) rotate(-19) scale(1.2 1.15)"/>
+          <use href="#present" color="#11c99d" transform="translate(515 316) rotate(-8) scale(1.02 .98)"/>
+          <use href="#present" color="#ff4850" transform="translate(527 241) rotate(10) scale(.73 .72)"/>
+        </g>
+        <g id="scarfTail" stroke-linejoin="round">
+          <use href="#trail" fill="url(#red)" stroke="#101f45" stroke-width="7"/>
+          <g clip-path="url(#stripe)">
+            <path d="M461 170Q429 272 528 289M553 167Q528 227 579 282M595 159Q568 211 628 280" stroke="#ffe9bb" stroke-width="17" fill="none"/>
+            <path d="M380 324Q444 202 522 226T692 159L696 266 457 333Z" fill="#961538" opacity=".32"/>
+            <path d="M438 241Q470 188 539 203T629 172" fill="none" stroke="#ffac89" stroke-width="6" stroke-linecap="round"/>
+          </g>
+        </g>
+        <g stroke="#091b3a" stroke-linejoin="round" stroke-width="7">
+          <!-- Far flipper, body, belly -->
+          <path d="M233 362Q194 423 112 370C61 336 37 278 71 275Q95 275 145 304Q190 317 220 310Z" fill="url(#navy)"/>
+          <path d="M72 289Q88 286 123 307" fill="none" stroke="#557fb6" stroke-width="6" stroke-linecap="round"/>
+          <path d="M186 341C134 444 214 510 347 479Q485 447 428 333Q381 241 186 341Z" fill="url(#navy)"/>
+          <path d="M204 365C135 449 229 496 324 468Q407 444 334 357Z" fill="url(#fur)" stroke="none"/>
+          <path d="M186 399Q241 420 359 365L346 346 209 363Z" fill="#9bbaea" stroke="none"/>
+          <!-- Kicking feet -->
+          <path d="M246 458C224 486 178 469 147 445Q101 410 123 394Q121 369 142 369Q152 348 181 365Q242 404 246 458Z" fill="url(#foot)"/>
+          <path d="M145 382Q156 380 169 389M159 372Q171 368 187 384" stroke="#fff19e" stroke-width="6" fill="none" stroke-linecap="round"/>
+          <path d="M337 451Q359 479 312 491C278 500 232 477 215 443Q206 427 217 416Q219 399 236 400Q248 379 272 395Q315 416 337 451Z" fill="url(#foot)"/>
+          <path d="M232 411Q244 410 251 420M252 402Q264 399 277 411" stroke="#fff19e" stroke-width="6" fill="none" stroke-linecap="round"/>
+          <path d="M221 438Q266 484 319 474" stroke="#ed641e" fill="none" stroke-width="5" stroke-linecap="round"/>
+          <!-- Wool collar and waving flipper -->
+          <path d="M169 322Q192 281 390 269Q427 267 423 318Q410 365 293 385Q143 411 169 322Z" fill="url(#red)"/>
+          <path d="M210 346Q207 369 229 387M241 354Q241 375 254 386M360 315Q380 330 374 355" stroke="#fff1c5" stroke-width="14" fill="none"/>
+          <path d="M177 352Q263 392 398 315" stroke="#981638" stroke-width="12" fill="none" opacity=".48"/>
+          <path d="M374 351C427 304 475 262 501 275Q529 286 498 339Q446 421 361 403" fill="url(#navy)" stroke-linecap="round"/>
+          <path d="M457 307Q495 275 498 293" stroke="#5a85bf" stroke-width="7" stroke-linecap="round" fill="none"/>
+        </g>
+
+        <g transform="rotate(-9 280 241)">
+          <path d="M139 235C139 155 196 116 283 114Q416 112 423 240C439 390 125 411 139 235Z" fill="url(#navy)" stroke="#091a39" stroke-width="7"/>
+          <path d="M154 265C153 218 198 185 241 232C300 164 374 217 375 276Q377 341 274 353Q158 358 154 265Z" fill="url(#fur)"/>
+          <path d="M165 299Q205 351 294 340Q339 335 366 307Q348 350 262 354Q183 354 165 299" fill="#9cc6f2" opacity=".48"/>
+          <ellipse cx="188" cy="293" rx="25" ry="15" fill="url(#pink)"/>
+          <ellipse cx="326" cy="293" rx="32" ry="18" fill="url(#pink)"/>
+          <g id="eyes">
+            <use href="#shinyEye" transform="translate(196 257) scale(.8 .88)"/>
+            <use href="#shinyEye" transform="translate(296 257)"/>
+          </g>
+          <g stroke="#091834" stroke-width="5" stroke-linejoin="round">
+            <path d="M215 286Q240 345 268 286Z" fill="#871d34"/>
+            <path d="M228 304Q244 292 256 305Q240 325 228 304" fill="#ff6261" stroke="none"/>
+            <path d="M206 284Q234 253 270 285Q242 304 206 284Z" fill="url(#foot)"/>
+            <path d="M222 280q9-6 17-5" stroke-linecap="round" stroke="#fff29a" fill="none" stroke-width="4"/>
+          </g>
+          <!-- Santa cap with a soft rolled brim -->
+          <path d="M148 161Q169 65 260 41C333 20 422 51 461 138L423 166Q396 128 365 134L389 168Z" fill="url(#red)" stroke="#0a1a39" stroke-width="7"/>
+          <path d="M184 122Q215 68 280 59" fill="none" stroke="#ff9582" stroke-width="10" stroke-linecap="round"/>
+          <path d="M313 146Q369 118 330 88Q375 92 398 111Q416 125 429 151L409 151Q378 128 365 134L394 171Z" fill="#bb0c38"/>
+          <path d="M322 147Q341 139 344 120" fill="none" stroke="#8c1335" stroke-width="6" stroke-linecap="round"/>
+          <path d="M135 197C115 184 132 141 154 138Q170 128 193 130Q209 119 233 124Q249 115 277 121Q303 115 326 124Q351 120 370 132Q402 131 411 159C438 192 407 212 382 200Q367 204 344 193Q329 199 307 192Q275 198 259 191Q240 196 222 191Q202 198 183 194Q153 212 135 197Z" fill="url(#fur)" stroke="#0a1a39" stroke-width="7"/>
+          <path d="M144 173Q141 152 176 150M186 147Q203 138 220 142" stroke="white" stroke-width="9" fill="none" stroke-linecap="round"/>
+          <use href="#pom" transform="translate(448 158) scale(1.08)" stroke="#091b3b" stroke-width="6" fill="url(#fur)"/>
+          <ellipse cx="434" cy="145" rx="13" ry="10" fill="white"/>
+        </g>
+      </svg><g font-family="Arial,sans-serif" fill="white"><text x="400" y="60" font-size="26" font-weight="bold" fill="#a8dcff">THE WINTER CHALLENGE</text><g transform="translate(400 85)"><use xlink:href="#heart" width="45" height="45"/><text x="65" y="20" font-size="23" font-weight="bold" fill="#ffda3d">ONE LIFE</text><text x="65" y="44" font-size="18">Every collision ends the run.</text></g><g transform="translate(400 160)"><use xlink:href="#calendar" width="45" height="45"/><text x="65" y="20" font-size="23" font-weight="bold" fill="#ffda3d">DAILY CHALLENGE</text><text x="65" y="44" font-size="18">A fresh course every day.</text></g><g transform="translate(400 235)"><use xlink:href="#cup" width="45" height="45"/><text x="65" y="20" font-size="23" font-weight="bold" fill="#ffda3d">CHASE THE TOP SCORE</text><text x="65" y="44" font-size="18">Survive 45 seconds to spin.</text></g></g></svg>
