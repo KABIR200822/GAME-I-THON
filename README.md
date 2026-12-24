@@ -88,6 +88,16 @@ Prize wheel rewards are demonstration prizes only, with no cash value or redempt
 
 </div>
 
+## 07 / Team members
+
+| Name | Student ID |
+|---|---:|
+| Chandan ganta | 2392608118 |
+| Shashwat vibhu | 2392608030 |
+| Kabir chirag muni | 2392608023 |
+| Mantena mourya raghava varma | 2392608115 |
+| Krishna vidyarthi | 2392608245 |
+
 ---
 
 <div align="center">
@@ -98,7 +108,7 @@ Prize wheel rewards are demonstration prizes only, with no cash value or redempt
 
 <img src="https://readme-typing-svg.demolab.com?font=Space+Mono&weight=700&size=22&duration=2600&pause=800&color=F4C542&center=true&vCenter=true&width=650&lines=YOUR+SLED+IS+WAITING;CHASE+THE+HIGH+SCORE;SEE+YOU+AT+THE+NORTH+POLE" alt="Your sled is waiting" />
 
-[![PLAY NOW](https://img.shields.io/badge/PLAY_NOW-DF2947?style=for-the-badge&logo=gamepad&logoColor=white)](https://kabir200822.github.io/GAME-I-THON/)
+[![PLAY NOW](https://img.shields.io/badge/PLAY_NOW-DF2947?style=for-the-badge&logo=gamepad&logoColor=white)](https://github.com/KABIR200822/GAME-I-THON)
 [![STAR PROJECT](https://img.shields.io/badge/STAR_PROJECT-FFC52F?style=for-the-badge&logo=github&logoColor=10254B)](https://github.com/KABIR200822/GAME-I-THON/stargazers)
 
 **FLURRYPOST / POLAR DASH**
@@ -106,4 +116,3 @@ Prize wheel rewards are demonstration prizes only, with no cash value or redempt
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:10254B,50:1557A2,100:DF2947&height=120&section=footer" width="100%" alt="" />
 
 </div>
-
