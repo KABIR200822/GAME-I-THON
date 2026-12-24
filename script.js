@@ -473,7 +473,9 @@ function chocolate(c,wafer) {
   for(let x=-24;x<=24;x+=6)line(c,x,42,x,46,'#ffffff88',2);
   c.rotate(-.12);
   c.fillStyle='white';c.textAlign='center';c.font='italic 900 21px system-ui, sans-serif';
-  c.fillText(wafer?'Crisp':'Melt',-2,25,48);
+  c.fillText(wafer?'Crisp':'Melt',-2,21,48);
+  c.font='900 9px system-ui'; c.fillStyle='#fff4af';
+  c.fillText('FlurryPost',-3,34,46);
   c.restore();
   star(c,wafer?-40:40,-77,11,'#fff8a4','#e79909',1.5);
 }
