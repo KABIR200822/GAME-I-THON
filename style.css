@@ -99,12 +99,6 @@ dialog p,.rule { line-height:1.37; font-size:1rem }
 .hint { color:#275289; font-weight:750 }
 dialog .primary { font-size:23px; margin:22px auto 14px; color:white }
 .link { font-size:1rem; font-weight:850; display:flex; padding:11px 18px; margin:0 auto; color:#174886; text-decoration:underline; text-underline-offset:.24em }
-.finalScore { display:flex; gap:10px; justify-content:center; align-items:center; font-size:3rem; line-height:1.2 }
-.finalScore svg { width:1em; height:1em }
-#record { color:#bc2641; margin:.35em 0 1em; font-weight:900 }
-#stamp { font-weight:1000; color:#174886; border:3px dashed #3177a9; border-radius:12px; display:inline-block; padding:8px 15px; transform:rotate(-3deg); text-transform:uppercase; margin-bottom:17px }
-#share { margin-top:5px }
-#receipt:not([hidden])~.primary { margin-top:10px }
 @media(max-aspect-ratio: 6/5) and (min-aspect-ratio: 1/1) {
   .rider { left:73%; width:58vw }
   .launch { left:26%; width:47vw }
@@ -172,8 +166,6 @@ dialog .badge { width:62px; height:62px; margin:-8px auto 6px; filter:drop-shado
 #dailyBest {display:flex; justify-content:center; align-items:center; gap:.4em; font-size:1.26rem; font-weight:850; margin:21px 0 12px}
 #dailyBest svg {width:1.5em; height:1.5em}
 #dailyBest b {color:#194fc2}
-.resultLinks {display:flex; flex-wrap:wrap; justify-content:center; align-items:center; margin-top:8px}
-.resultLinks .link {margin:0; padding:6px 11px}
 #board h2,#challenge h2 {margin-bottom:12px}
 .tabs {display:flex; padding:4px; background:#dceafc; border-radius:24px; margin:12px 0 9px}
 .tabs button {flex:1; font-weight:850; line-height:2.25; border-radius:22px; font-size:1rem; color:#224777}
@@ -232,3 +224,69 @@ dialog .badge { width:62px; height:62px; margin:-8px auto 6px; filter:drop-shado
 #tag {width:66px;padding:6px;border:2px solid #6091ca;border-radius:9px;background:white;color:#102959;font:bold 19px system-ui;text-align:center;user-select:text}
 #saved {font-size:14px;color:#275289}
 @media(max-width:380px){#standings li{font-size:13px}}
+
+/* End screens. The prize area only opens on a completed run. */
+#panel[data-result] {
+  --accent:#b81b43;
+  padding:22px clamp(16px,3vw,30px) 12px;
+  background:radial-gradient(ellipse at 50% 0%,#ffe0dc,transparent 44%),linear-gradient(#fff,#deefff);
+}
+#panel[data-result=victory] {
+  --accent:#046e65;
+  background:radial-gradient(ellipse at 25% 0%,#fff4ae,transparent 40%),linear-gradient(#fff,#d6f6ff);
+}
+#panel[data-result] #heading {font-size:clamp(34px,5.5vw,46px);line-height:1.1;color:var(--accent);margin:2px 0 6px}
+#outcomeArt svg {margin:auto;width:65px;height:61px;filter:drop-shadow(0 3px 0 #09235324)}
+[data-result=victory] .loser,[data-result=defeat] .winner {display:none}
+#stamp {color:#335989;font-weight:850;font-size:15px}
+.finalScore {display:flex;gap:8px;justify-content:center;align-items:baseline;line-height:1.15;font-size:3.3rem;font-weight:1000;letter-spacing:-.06em}
+.finalScore span {font-size:1.25rem;letter-spacing:0}
+#record {color:var(--accent);font-weight:900;margin-bottom:10px}
+#panel #nextGoal {color:#194886;font-size:15px;margin:6px 0 12px}
+#receipt {max-width:365px;margin:auto}
+#receipt .initials {gap:6px}
+#resultActions .primary {margin:16px auto 15px;font-size:21px}
+#resultLinks {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px}
+#resultLinks button {margin:3px 0;padding:9px 11px;font-size:15px;gap:6px}
+#share svg {width:18px;height:18px}
+#manualShare {font:inherit;width:100%;user-select:text;background:white;color:var(--ink);border:1px solid #78a5cf;border-radius:10px;padding:8px}
+#back {font-size:14px;color:#48648a}
+#prizes {
+  margin-top:14px;border-radius:24px;padding:16px 10px 13px;color:white;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 44%,#3775ca,#0b2762 72%);
+  box-shadow:inset 0 0 0 2px #0d2861,0 3px 0 #fff;
+}
+#prizes h3 {font-size:21px;letter-spacing:-.04em;margin:0 0 16px;color:#fff8ce}
+.wheelBox {width:min(100%,310px);margin:auto;position:relative}
+#wheel {display:block;width:100%;height:auto;filter:drop-shadow(0 5px 0 #051c4d)}
+.wheelBox svg {width:13%;position:absolute;left:43.5%;top:-4.5%;filter:drop-shadow(0 3px 0 #061b5780)}
+#prizes small {display:block;margin-top:10px;font-size:12px;color:#d5eeff}
+#prizes .primary {font-size:19px;margin:14px auto 5px}
+#spin:disabled {cursor:wait;filter:saturate(.7);transform:none}
+#ticket {margin:16px auto 4px;width:93%;background:#ffe369;color:#122c62;border:2px dashed #bc6806;outline:3px solid #ffe369;border-radius:10px;padding:10px 6px;font-size:18px;font-weight:1000;animation:enter .36s ease-out}
+#ticket::before {content:"YOU WON";display:block;font-size:11px;letter-spacing:.14em;color:#7e3317}
+#standings small {display:block;color:#075e52}
+#panel #close {z-index:1}
+@media(min-width:740px) {
+  #panel[open][data-result=victory] {width:min(93vw,790px);display:grid;grid-template-columns:1fr 1fr;align-content:center;column-gap:20px;padding:24px}
+  [data-result=victory] :is(#outcomeArt,#heading,#receipt,#resultActions) {grid-column:1}
+  #prizes {grid-column:2;grid-row:1 / 5;margin:0;align-content:center}
+  [data-result=victory] #close {right:4px;top:4px;border:2px solid white}
+}
+@media(max-width:739px) {
+  #panel[open][data-result=victory] {padding:13px 13px 6px}
+  [data-result=victory] #outcomeArt {display:none}
+  #panel[data-result=victory] #heading {font-size:31px}
+  [data-result=victory] .finalScore {font-size:36px}
+  [data-result=victory] #record {margin-bottom:4px}
+  [data-result=victory] #summary {display:none}
+  #panel[data-result=victory] #nextGoal {margin:3px 0 6px}
+  #prizes {margin-top:9px;padding:10px}
+  .wheelBox {width:min(28dvh,59vw,235px);min-width:166px}
+  #prizes h3 {margin-bottom:9px;font-size:17px}
+  #prizes .primary {font-size:16px;margin:9px auto 4px}
+  #prizes small {margin-top:6px}
+  #ticket {padding:5px;margin:10px auto 3px;font-size:16px}
+  #resultActions .primary {font-size:18px;margin:12px auto 11px}
+  #resultLinks button {font-size:14px;padding:9px 8px}
+}

@@ -251,11 +251,11 @@
     </div>
   </section>
   <section id="hud" hidden>
-    <div class="points"><span id="score">0</span><span id="target"></span><progress id="meter" max="1" value="0" aria-label="Progress to personal best"></progress><div id="life" aria-label="3 lives">
-      <svg><use href="#heart"/></svg><svg><use href="#heart"/></svg><svg><use href="#heart"/></svg>
+    <div class="points"><span id="score">0</span><span id="target"></span><progress id="meter" max="1" value="0" aria-label="Progress to personal best"></progress><div id="life" aria-label="1 life">
+      <svg><use href="#heart"/></svg>
     </div></div>
     <div class="timer"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><circle cx="16" cy="16" r="13"/><path d="M16 8v9l6 3" stroke-linecap="round"/></svg><span id="time">1:00</span></div>
-    <div id="pace"><span id="kind" hidden>Daily</span><span id="speed">1.00× speed</span><span id="combo" hidden>2× gifts</span></div>
+    <div id="pace"><span id="kind" hidden>Daily</span><span id="speed">1.00× speed</span><span id="combo" hidden>2× bars</span></div>
     <div id="callout" role="status"></div>
     <div id="guide"></div>
     <div id="controls">
@@ -267,25 +267,49 @@
 
   <dialog id="panel" aria-labelledby="heading">
     <button id="close" class="round" aria-label="Close"><svg><use href="#closeIcon"/></svg></button>
+    <div id="outcomeArt" hidden>
+      <svg class="winner" aria-hidden="true"><use href="#cup"/></svg>
+      <svg class="loser" viewBox="0 0 76 68" aria-hidden="true">
+        <path d="M35 14C21-9-5 7 6 30Q11 43 33 62L29 42 39 33 26 25Z" fill="#ff4355" stroke="#8d1739" stroke-width="3"/>
+        <path d="M44 14C61-8 82 10 70 31Q64 44 42 61L38 45 49 32 36 24Z" fill="#ef2346" stroke="#8d1739" stroke-width="3"/>
+        <path d="M12 22Q11 14 20 13M53 13Q59 10 63 16" stroke="#ffbdbe" stroke-width="5" stroke-linecap="round" fill="none"/>
+      </svg>
+    </div>
     <h2 id="heading"></h2>
     <div id="rules" hidden>
-      <p>Reach the village in 60 seconds. Your sled speeds up with every gift.</p>
-      <div class="rule"><canvas id="giftIcon" width="96" height="96"></canvas><span><b>Collect green gifts</b> for 10 points each. Catch five in a row to score double.</span></div>
+      <p>One life. Survive 60 seconds to win a prize spin. Your sled speeds up with every chocolate.</p>
+      <div class="rule"><canvas id="barIcon" width="96" height="96"></canvas><span><b>Collect chocolate bars</b> for 10 points each. After five in a row, each bar is worth 20 until you miss one.</span></div>
       <div class="rule"><canvas id="barrierIcon" width="96" height="96"></canvas><span><b>Jump over yellow hurdles</b> or switch lanes to avoid them.</span></div>
-      <div class="rule"><canvas id="wallIcon" width="96" height="96"></canvas><span><b>Dodge the red X.</b> The ice is too tall to jump. Each crash costs one heart.</span></div>
+      <div class="rule"><canvas id="wallIcon" width="96" height="96"></canvas><span><b>Dodge the red X.</b> The ice is too tall to jump. One crash ends your run.</span></div>
       <p class="hint">Swipe left, right or up. On a keyboard, use the arrow keys and Space to jump.</p>
     </div>
     <div id="receipt" hidden>
-      <div class="finalScore"><svg><use href="#cup"/></svg><strong id="total"></strong></div>
-      <p id="record"></p>
       <div id="stamp"></div>
+      <div class="finalScore"><strong id="total"></strong> <span>pts</span></div>
+      <p id="record"></p>
       <p id="summary"></p>
       <p id="nextGoal"></p>
       <label class="initials">Initials <input id="tag" maxlength="3" autocomplete="off" spellcheck="false" aria-label="Leaderboard initials"><small id="saved"></small></label>
-      <div class="resultLinks"><button id="resultsBoard" class="link">Leaderboard</button><button id="share" class="link">Share score</button></div>
     </div>
-    <button id="mainAction" class="primary"></button>
-    <button id="back" class="link">Back to title</button>
+    <section id="prizes" hidden aria-label="Victory prize wheel">
+      <h3>FlurryPost prize wheel</h3>
+      <div class="wheelBox">
+        <canvas id="wheel" width="720" height="720" aria-label="Six equally likely prizes"></canvas>
+        <svg viewBox="0 0 48 56" aria-hidden="true"><path d="M4 17C-1 -2 49 -2 44 17L24 52Z" fill="#fc3449" stroke="white" stroke-width="4" stroke-linejoin="round"/><circle cx="24" cy="15" r="6" fill="#ffdf48"/></svg>
+      </div>
+      <button id="spin" class="primary">Spin to win</button>
+      <div id="ticket" role="status" hidden></div>
+      <small>Demo prizes only · No cash or redemption</small>
+    </section>
+    <div id="resultActions">
+      <button id="mainAction" class="primary"></button>
+      <div id="resultLinks" hidden>
+        <button id="share" class="blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12l12-7M6 12l12 7" stroke="currentColor" stroke-width="2.5"/><g fill="currentColor"><circle cx="6" cy="12" r="3.5"/><circle cx="18" cy="5" r="3.5"/><circle cx="18" cy="19" r="3.5"/></g></svg><span id="shareLabel">Share game</span></button>
+        <button id="resultsBoard" class="link">Leaderboard</button>
+      </div>
+      <textarea id="manualShare" readonly aria-label="Copy your challenge" rows="3" hidden></textarea>
+      <button id="back" class="link">Back to title</button>
+    </div>
   </dialog>
   <dialog id="challenge" aria-labelledby="dailyTitle">
     <button id="closeDay" class="round" aria-label="Close"><svg><use href="#closeIcon"/></svg></button>

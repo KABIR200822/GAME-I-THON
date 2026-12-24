@@ -16,7 +16,12 @@ function polarRules() {
   }
   function makeCourse(seed) {
     const random=seeded(seed), rows=[];
-    const put=(z,lane,kind='gift')=>rows.push({z,lane,kind});
+    let count=0;
+    function put(z,lane,kind='bar') {
+      const item={z,lane,kind};
+      if(kind==='bar')item.wrapper=count++%2?'crisp':'melt';
+      rows.push(item);
+    }
     for(const z of [1,1.53,2.06]) put(z,0);
     let lane=0;
     for(let row=0,z=3.52;z<duration*2+5;row++) {
@@ -43,8 +48,8 @@ function polarRules() {
     return rows.sort((a,b)=>b.z-a.z);
   }
   function start(seed) {
-    return {seed,rows:makeCourse(seed),tick:0,time:0,score:0,streak:0,gifts:0,
-      lives:3,x:0,lane:0,lean:0,hop:0,z:0,speed:1,hit:0,done:false};
+    return {seed,rows:makeCourse(seed),tick:0,time:0,score:0,streak:0,bars:0,
+      lives:1,x:0,lane:0,lean:0,hop:0,z:0,speed:1,hit:0,done:false};
   }
   function steer(r,d) {
     if(d===0) {
@@ -61,6 +66,7 @@ function polarRules() {
     return 4*u*(1-u);
   }
   function advance(r,effect) {
+    if(r.done)return;
     const dx=r.lane-r.x;
     r.lean+=(Math.max(-1,Math.min(1,dx*3))-r.lean)*.23;
     r.x+=Math.max(-.11,Math.min(.11,dx));
@@ -71,10 +77,10 @@ function polarRules() {
     while(r.rows.length && r.rows[r.rows.length-1].z<=r.z) {
       const item=r.rows.pop();
       const aligned=Math.abs(r.x-item.lane)<.5;
-      if(item.kind==='gift') {
+      if(item.kind==='bar') {
         if(!aligned) {r.streak=0;continue}
         const value=r.streak>=5?20:10;
-        r.gifts++; r.streak++; r.score+=value;
+        r.bars++; r.streak++; r.score+=value;
         // Each pickup speeds up the world, approaching twice the starting pace.
         r.speed=1+r.score/(r.score+540);
         if(effect)effect(value);
@@ -86,7 +92,16 @@ function polarRules() {
     }
     r.done=!r.lives || r.tick>=duration*hz;
   }
-  return {duration,hz,day,dailySeed,start,steer,height,advance};
+  // All courses have the same pickup distances. Count a perfect run once
+  // so replay targets never ask for more points than the course contains.
+  function scoreLimit(){
+    const route=start(0);
+    route.rows=route.rows.filter(item=>item.kind==='bar');
+    for(const bar of route.rows)bar.lane=0;
+    while(!route.done)advance(route);
+    return route.score;
+  }
+  return {duration,hz,day,dailySeed,start,steer,height,advance,limit:scoreLimit()};
 }
 
 const game=polarRules();
@@ -343,7 +358,7 @@ function snow(t,dt) {
 resize();
 window.addEventListener('resize',resize);
 
-// The gift, obstacle and scenery sprites are cached canvases. The same artwork
+// The bar, obstacle and scenery sprites are cached canvases. The same artwork
 // is used in the instructions and on the course, including at high pixel ratios.
 const sprites = {};
 function sprite(key,draw) {
@@ -356,21 +371,32 @@ function sprite(key,draw) {
 function blit(c,key,x,y,s) {
   c.drawImage(sprites[key],x-64*s,y-120*s,128*s,128*s);
 }
-sprite('gift',c=>{
-    const colors=['#63ffbf','#0cce82','#018461'];
-    const ribbon=grad(c,-70,0,'#fff48d','#ffd32e','#ff9315');
-    rect(c,-38,-61,76,59,5,grad(c,-61,0,...colors),ink,4);
-    rect(c,-8,-54,16,50,0,ribbon);
-    rect(c,-36,-49,72,9,0,'#69173f49');
-    shape(c,'M0-68C-60-65-29-114 0-68C60-65 29-114 0-68',null,ink,14);
-    shape(c,'M0-68C-60-65-29-114 0-68C60-65 29-114 0-68',null,'#ffc524',8);
-    rect(c,-43,-68,86,23,5,grad(c,-68,-45,...colors),ink,4);
-    rect(c,-9,-66,18,19,1,ribbon);
-    rect(c,-10,-76,20,12,4,'#ffae10',ink,3);
-    line(c,-36,-62,34,-62,'#ffffff88',3);
-    line(c,-31,-35,-31,-17,'#ffffff77',3);
-    star(c,22,-22,9,'#fff6ad');
-  });
+// Two FlurryPost wrappers. Both have a gold outline and exposed chocolate.
+function chocolate(c,wafer) {
+  const wrapper=wafer?['#ff785c','#ef193c','#ac1139']:['#bb7dff','#7934de','#421197'];
+  c.save(); c.translate(0,-53); c.rotate(wafer?.34:-.34);
+  rect(c,-30,-49,60,99,6,'#ffdb40',ink,4);
+  rect(c,-27,-46,54,56,5,'#542333');
+  const cols=wafer?2:3, rows=wafer?1:2;
+  const dx=50/cols, dy=38/rows;
+  for(let i=0;i<cols;i++)for(let j=0;j<rows;j++) {
+    const x=-25+dx*i, y=-44+dy*j;
+    rect(c,x,y,dx-1,dy-1,3,grad(c,y,y+dy,'#de914e','#8e4025','#592031'));
+    rect(c,x+3,y+3,dx-7,dy-7,2,'#9b4b2c');
+    line(c,x+4,y+3,x+dx-5,y+3,'#ffbf74',1.8);
+  }
+  path(c,[-29,-17,-16,-11,-6,-15,10,-8,29,-16,29,12,-29,12],'#fff9dc');
+  path(c,[-29,-9,-12,-4,0,-8,12,-2,29,-9,29,46,-29,46],grad(c,-9,46,...wrapper));
+  line(c,-26,39,26,39,'#ffffff82',2);
+  for(let x=-24;x<=24;x+=6)line(c,x,42,x,46,'#ffffff88',2);
+  c.rotate(-.12);
+  c.fillStyle='white';c.textAlign='center';c.font='italic 900 21px system-ui, sans-serif';
+  c.fillText(wafer?'Crisp':'Melt',-2,25,48);
+  c.restore();
+  star(c,wafer?-40:40,-77,11,'#fff8a4','#e79909',1.5);
+}
+sprite('crisp',c=>chocolate(c,true));
+sprite('melt',c=>chocolate(c,false));
 // A short black-and-yellow hurdle with illuminated upward chevrons.
 sprite('barrier',c=>{
   for(const x of [-44,44]){
@@ -413,7 +439,10 @@ sprite('post',c=>{
 sprite('pine',c=>pine(c,0,0,103));
 sprite('lights',c=>pine(c,0,0,103,0,true));
 sprite('house',c=>cabin(c,0,0,112,0));
-for (const key of ['gift','barrier','wall']) {
+const sample=$('barIcon').getContext('2d');
+blit(sample,'melt',29,79,.65);
+blit(sample,'crisp',66,85,.65);
+for (const key of ['barrier','wall']) {
   blit($(key+'Icon').getContext('2d'),key,48,key==='barrier'?73:93,.77);
 }
 
@@ -478,7 +507,7 @@ function unlock() {
 function fx(event) {
   if(!soundOn || !audio) return;
   const settings={
-    tap:[480,280,.075,.075], gift:[800,1720,.125,.09], hit:[145,28,.29,.19],
+    tap:[480,280,.075,.075], bar:[800,1720,.125,.09], hit:[145,28,.29,.19],
     hop:[210,650,.17,.08], finish:[540,1540,.48,.11],
     stop:[300,68,.45,.09], move:[180,340,.055,.033]
   };
@@ -497,7 +526,7 @@ function setMode(next) {
   mode=next; app.dataset.mode=mode;
   const home=mode==='home';
   $('home').hidden=$('help').hidden=$('leaders').hidden=!home;
-  $('hud').hidden=$('pause').hidden=home;
+  $('hud').hidden=$('pause').hidden=home||next==='end';
   $('track').setAttribute('aria-hidden',String(home));
   if (home) ctx.clearRect(0,0,w,h);
   touch=null;
@@ -511,8 +540,8 @@ function announce(text,seconds=.8) {
 }
 function hud() {
   $('score').textContent=run.score;
-  const target=run.previous+10;
-  $('target').textContent=run.score>=target?'New best!':'Goal '+target;
+  const target=min(game.limit,run.previous+10);
+  $('target').textContent=run.score===game.limit?'Perfect!':run.score>=target?'New best!':'Goal '+target;
   $('meter').value=Math.min(1,run.score/target);
   const left=ceil(duration-run.time);
   $('time').textContent=left===60?'1:00':'0:'+String(left).padStart(2,'0');
@@ -528,7 +557,7 @@ function launch(daily=false){
   const date=game.day();
   const seed=daily?game.dailySeed(date):floor(Math.random()*4294967296);
   run={...game.start(seed),board:daily?date:'classic',previous:daily?localBest(date):best,count:2.25,particles:[],trail:[],message:0};
-  $('guide').textContent=tall||matchMedia('(pointer:coarse)').matches?'Swipe to steer • Swipe up to jump':'←  →  Steer     •     Space to jump';
+  $('guide').textContent=tall||matchMedia('(pointer:coarse)').matches?'One life • Swipe to steer or jump':'One life • ←  →  Steer • Space to jump';
   setMode('ready'); announce('3',3); hud(); drawScene(); lastFrame=performance.now(); accumulator=0;
 }
 function home(){
@@ -551,6 +580,70 @@ function burst(lane,caption,color,amount) {
     run.particles.push({x,y,dx:cos(a)*speed,dy:sin(a)*speed-h*.07,life:.34+Math.random()*.28,color});
   }
 }
+// The pointer stays at twelve o'clock. The first wedge is centered there.
+const prizes=[
+  {label:'Free',item:'bar',reward:'Free Crisp bar',color:'#db2350'},
+  {label:'₹50',item:'off',reward:'₹50 off chocolates',color:'#1268cf'},
+  {label:'Free',item:'cocoa',reward:'Free hot cocoa',color:'#008775'},
+  {label:'₹100',item:'off',reward:'₹100 off a gift box',color:'#8033c5'},
+  {label:'2 for 1',item:'bars',reward:'Two Melt bars for one',color:'#c54318'},
+  {label:'Gift',item:'box',reward:'Holiday chocolate box',color:'#17469c'}
+];
+const wheel=$('wheel');
+function drawWheel(){
+  const c=wheel.getContext('2d'),slice=tau/prizes.length;
+  c.save();c.translate(360,360);
+  oval(c,0,0,351,351,grad(c,-350,350,'#fff69c','#f7a00e','#ffe765'),ink,12);
+  for(let i=0;i<30;i++){
+    const a=i*tau/30;
+    oval(c,330*sin(a),330*cos(a),8,8,'#fffde4','#e9981e',2);
+  }
+  oval(c,0,0,309,309,ink);
+  for(const p of prizes){
+    c.beginPath();c.moveTo(0,0);
+    c.arc(0,0,300,-PI/2-slice/2,-PI/2+slice/2);
+    c.closePath();paint(c,p.color,'#fff8da',5);
+    c.textAlign='center';c.fillStyle='#fff';
+    c.font='900 54px Inter, "Noto Sans Display", system-ui, sans-serif';c.fillText(p.label,0,-197,183);
+    c.font='bold 41px Inter, "Noto Sans Display", system-ui, sans-serif';c.fillText(p.item,0,-149,133);
+    c.rotate(slice);
+  }
+  oval(c,0,0,73,73,grad(c,-72,72,'#fff597','#ffb224'),ink,9);
+  star(c,0,0,47,'#fffbe1','#de7a16',6,0);
+  c.restore();
+}
+drawWheel();
+function resetWheel(){
+  wheel.style.transition='none';
+  wheel.style.transform='rotate(0deg)';
+  $('ticket').hidden=true;
+  $('spin').hidden=false;
+  $('spin').disabled=false;
+  $('spin').textContent='Spin to win';
+}
+$('spin').onclick=()=>{
+  if(mode!=='end'||!run.won||run.prize!==undefined)return;
+  const winner=run;
+  winner.prize=floor(Math.random()*prizes.length);
+  const prize=prizes[winner.prize];
+  const turns=5*360-winner.prize*360/prizes.length;
+  const ms=reduced.matches?0:3600;
+  $('spin').disabled=true;
+  $('spin').textContent='Spinning…';
+  wheel.style.transition='transform '+ms+'ms cubic-bezier(.13,.66,.14,1)';
+  wheel.style.transform='rotate('+turns+'deg)';
+  // Keep the reward with the saved run, even if the player leaves during the spin.
+  winner.entry.prize=prize.reward;
+  save('fp-scores',JSON.stringify(historyRows));
+  setTimeout(()=>{
+    if(run!==winner||mode!=='end')return;
+    $('spin').hidden=true;
+    $('ticket').textContent=prize.reward;
+    $('ticket').hidden=false;
+    if(document.activeElement===document.body)$('mainAction').focus({preventScroll:true});
+  },ms);
+};
+
 function finish(won) {
   setMode('end');
   const daily=run.board!=='classic';
@@ -564,19 +657,24 @@ function finish(won) {
   fx(won?'finish':'stop');
   $('total').textContent=run.score;
   $('record').textContent=record?(daily?'New daily best!':'New personal best!'):(daily?'Daily best ':'Best score ')+max(before,run.score);
-  const gifts=run.gifts+(run.gifts===1?' gift':' gifts');
-  $('summary').textContent=won?
-    'You delivered '+gifts+' with '+run.lives+' heart'+(run.lives===1?'':'s')+' left.':
-    'You caught '+gifts+' in '+floor(run.time)+' seconds. '+(run.lastHit==='wall'?'Change lanes at the red X.':'Jump just before the yellow hurdle.');
-  const rank=run.gifts>=90?'Polar legend':run.gifts>=50?'Snow ace':'Sled scout';
-  $('stamp').textContent=(daily?'Daily':'Classic')+' • '+(won?rank:'Rookie');
-  $('share').textContent='Share score';
-  const goal=max(before,run.score)+10;
-  $('nextGoal').textContent=record?'Next target · '+goal+' points':(goal-run.score)+' more points to beat your best';
+  run.won=won;
+  panel.dataset.result=won?'victory':'defeat';
+  $('stamp').textContent=(daily?'Daily':'Classic')+' · '+floor(run.time)+'s · '+run.bars+(run.bars===1?' bar':' bars');
+  $('summary').textContent=won?'You made it to the village! You earned one spin.':
+    run.lastHit==='wall'?'You hit the red X. Switch lanes to dodge it.':'You hit a hurdle. Jump just before it or switch lanes.';
+  $('shareLabel').textContent='Share game';
+  $('manualShare').hidden=true;
+  $('prizes').hidden=!won;
+  if(won)resetWheel();
+  const high=max(before,run.score);
+  const goal=high+10;
+  $('nextGoal').textContent=run.score===game.limit?'Perfect score! Every bar collected.':
+    high>=game.limit?'Match your perfect score of '+game.limit:
+    record?'Next target · '+goal+' points':(goal-run.score)+' more points to beat your best';
   $('tag').value=run.entry.name;
   $('saved').textContent=localRows(run.board).includes(run.entry)?(persisted?'Saved on this device':'Saved for this session'):'Outside the top 20';
   announce(''); $('guide').textContent='';
-  showPanel(won?'Delivered!':'Out of hearts',max(before,run.score)?'Beat '+max(before,run.score):'Try again');
+  showPanel(won?'Victory!':'Defeat',high>=game.limit?'Play again':high?'Beat '+high:'Try again');
 }
 function step() {
   const dt=1/game.hz;
@@ -593,9 +691,9 @@ function step() {
     if(value<0) {
       burst(run.x,'−1','#ff5d58',16); fx('hit');
     } else {
-      fx('gift'); burst(run.x,'+'+value,'#ffde3b',8);
+      fx('bar'); burst(run.x,'+'+value,'#ffde3b',8);
       if(run.previous && run.score>run.previous && run.score-value<=run.previous)announce('New best!',.85);
-      else if(run.streak===5)announce('2× gifts!',.68);
+      else if(run.streak===5)announce('2× bars!',.68);
     }
   });
   if(run.z>=2.2 && oldZ<2.2) $('guide').textContent='';
@@ -696,7 +794,7 @@ function showRun() {
   for(const item of run.rows) {
     const delta=item.z-z;
     if(delta>4.72||delta>(duration-t)*run.speed)continue;
-    const k=scaleAt(delta), pick=item.kind==='gift';
+    const k=scaleAt(delta), pick=item.kind==='bar';
     const a=w/2+laneWidth*k*item.lane, b=ground(k);
     const scale=k*min(laneWidth*.0086,h*.002);
     c.save();
@@ -705,8 +803,8 @@ function showRun() {
       oval(c,a,b,scale*26,scale*7,'#16857e61');
       c.translate(a,b-scale*(10+sin(t*4+item.z)*3));
       c.rotate(.085*sin(t*4+item.z));
-      glow(c,0,-34*scale,scale*57,'#b4ff88ee');
-      blit(c,'gift',0,0,scale*.71);
+      glow(c,0,-34*scale,scale*62,'#ffed77ee');
+      blit(c,item.wrapper,0,0,scale*.72);
     } else {
       const wide=scale*60;
       const color=item.kind==='wall'?'#ff164c':'#ffac08';
@@ -762,7 +860,7 @@ if(best>0 && !historyRows.some(row=>row.board==='classic' && row.score>=best)){
 const localRows=key=>historyRows.filter(row=>row.board===key).sort((a,b)=>b.score-a.score).slice(0,20);
 const localBest=key=>localRows(key)[0]?.score||0;
 function saveRun(){
-  run.entry={name:load('fp-name','YOU'),board:run.board,score:run.score,gifts:run.gifts,stamp:Date.now()};
+  run.entry={name:load('fp-name','YOU'),board:run.board,score:run.score,bars:run.bars,stamp:Date.now()};
   historyRows.unshift(run.entry);
   historyRows=localRows('classic').concat(localRows(game.day()));
   if(run.board!=='classic' && run.board!==game.day()) historyRows.push(run.entry);
@@ -808,6 +906,11 @@ function renderBoard(){
     for(const content of [i+1,label,row.score]){
       const span=document.createElement('span');
       span.textContent=content;
+      if(content===label && row.prize){
+        const reward=document.createElement('small');
+        reward.textContent='Demo prize · '+row.prize;
+        span.append(reward);
+      }
       line.append(span);
     }
     list.append(line);
@@ -835,12 +938,17 @@ const panel=$('panel');
 function showPanel(title,action) {
   $('heading').textContent=title;
   $('rules').hidden=mode!=='home';
-  $('receipt').hidden=mode!=='end';
+  if(mode!=='end') {
+    delete panel.dataset.result;
+    $('prizes').hidden=true;
+  }
+  $('receipt').hidden=$('outcomeArt').hidden=$('resultLinks').hidden=mode!=='end';
+  $('manualShare').hidden=true;
   $('back').hidden=mode==='home';
   $('mainAction').textContent=action;
   $('close').setAttribute('aria-label',mode==='paused'?'Resume':'Close');
   panel.showModal();
-  $('mainAction').focus({preventScroll:true}); panel.scrollTop=0;
+  $(mode==='end'&&run.won?'spin':'mainAction').focus({preventScroll:true}); panel.scrollTop=0;
 }
 function pause(){
   if(mode!=='playing' && mode!=='ready') return;
@@ -866,16 +974,26 @@ $('sound').onclick=()=>{
   soundOn=!soundOn; unlock(); fx('tap'); updateSound();
   try{ localStorage.setItem('fp-sound',soundOn?'on':'off') }catch{}
 };
+// Share the current game without including private query strings or local file paths.
 $('share').onclick=async()=>{
-  const text='I scored '+run.score+' points in FlurryPost’s Polar Dash'+(run.board==='classic'?'':' daily challenge ('+run.board+')')+'! Can you beat my run?';
+  const finished=run;
+  const course=run.board==='classic'?'Classic':'Daily '+run.board;
+  const text='I scored '+run.score+' in FlurryPost’s Polar Dash ('+course+'). Can you beat me?';
+  const data={title:'Polar Dash',text};
+  if(location.protocol==='https:'||location.protocol==='http:')data.url=location.origin+location.pathname;
+  if(navigator.share){
+    try{await navigator.share(data);return}
+    catch(err){if(err.name==='AbortError')return}
+  }
+  const message=data.url?text+' '+data.url:text;
+  if(run!==finished)return;
   try{
-    if (navigator.share) await navigator.share({title:'Polar Dash',text});
-    else { await navigator.clipboard.writeText(text); $('share').textContent='Score copied!' }
-  } catch (err) {
-    if(err.name!=='AbortError'){
-      $('share').textContent=text;
-      $('share').style.userSelect='text';
-    }
+    await navigator.clipboard.writeText(message);
+    if(run===finished)$('shareLabel').textContent=data.url?'Link copied!':'Score copied!';
+  }catch{
+    if(run!==finished)return;
+    const field=$('manualShare');
+    field.hidden=false;field.value=message;field.focus();field.select();
   }
 };
 window.addEventListener('keydown',e=>{
