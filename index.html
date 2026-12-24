@@ -31,24 +31,31 @@
         <path d="M18 31C11 26 2 20 2 11 2 1 14-1 18 7 22-1 34 1 34 11Q34 20 18 31" fill="#ff334e" stroke="#fff" stroke-width="2.5"/>
         <path d="M6 12q0-5 5-5" fill="none" stroke="#ffb3ab" stroke-width="3" stroke-linecap="round"/>
       </symbol>
-      <symbol id="goldStar" viewBox="0 0 48 48">
-        <path fill="#ffcd23" stroke="#fff8a2" stroke-width="3" stroke-linejoin="round" d="M24 3l6.7 13.1 14.6 2.3-10.6 10.3 2.5 14.6L24 36.4 10.8 43.3l2.5-14.6L2.7 18.4l14.6-2.3z"/>
+      <symbol id="calendar" viewBox="0 0 36 36">
+        <rect x="3" y="6" width="30" height="27" rx="5" fill="#fff"/>
+        <path fill="#fa394c" d="M3 15V11Q3 6 8 6H28Q33 6 33 11V15Z"/>
+        <path d="M11 4v5M25 4v5" stroke="#ffda39" stroke-width="4" stroke-linecap="round"/>
+        <path d="M11 23l5 4 9-8" stroke="#184b95" stroke-width="3.3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
       </symbol>
     </defs>
   </svg>
 
   <header>
     <div class="brand" aria-label="FlurryPost">
-      <svg viewBox="0 0 66 48" aria-hidden="true">
-        <g transform="skewX(-12)" fill="#fff">
-          <path d="M6 12h22v6H11q-5 0-5-6M11 22h17v6H16q-5 0-5-6M16 32h12v6h-7q-5 0-5-6"/>
-          <rect x="31" y="12" width="32" height="26" rx="4"/>
-          <path d="M31 20h32M47 12v26" fill="none" stroke="#1b4280" stroke-width="3.2"/>
-          <path d="M47 12C34 14 32 1 40 3Q44 4 47 12C60 14 62 1 54 3Q50 4 47 12" fill="none" stroke="#ffcf31" stroke-width="3.6"/>
+      <svg viewBox="0 0 72 66" aria-hidden="true">
+        <g transform="rotate(-10 36 33)" stroke-linejoin="round">
+          <path d="M7 36Q5 7 36 6Q67 7 65 36L59 51H13Z" fill="#0b2353" stroke="#fff" stroke-width="4"/>
+          <path d="M14 35C12 18 27 12 36 23C45 12 60 18 58 35L55 47H17Z" fill="white"/>
+          <g fill="#071b40"><ellipse cx="25" cy="29" rx="3.2" ry="4.3"/><ellipse cx="47" cy="29" rx="3.2" ry="4.3"/></g>
+          <path d="M29 35Q36 27 43 35L36 41Z" fill="#ffbd21"/>
+          <path d="M7 36L36 49 65 36V55Q65 61 59 61H13Q7 61 7 55Z" stroke="#fff" stroke-width="4" fill="#ff3944"/>
+          <path d="M10 57L29 46M62 57L43 46" stroke="#ae1834" stroke-width="3"/>
+          <circle cx="36" cy="49" r="6.5" fill="#ffd036" stroke="#fff9b1" stroke-width="2"/>
         </g>
       </svg><span>Flurry<span>Post</span></span>
     </div>
     <div class="tools">
+      <button id="leaders" class="round" aria-label="Leaderboard"><svg aria-hidden="true"><use href="#cup"/></svg><span>Leaderboard</span></button>
       <button id="sound" class="round" aria-label="Mute sound" aria-pressed="true">
         <svg viewBox="0 0 32 32" aria-hidden="true">
           <path fill="currentColor" d="M3 13Q3 11 5 11H9L15 6Q18 4 18 7V25Q18 28 15 26L9 21H5Q3 21 3 19Z"/>
@@ -120,6 +127,7 @@
       </h1>
       <div class="actions">
         <button id="start" class="primary"><svg aria-hidden="true"><use href="#playIcon"/></svg>Play now</button>
+        <button id="daily"><svg aria-hidden="true"><use href="#calendar"/></svg>Daily challenge</button>
         <div class="best"><svg aria-hidden="true"><use href="#cup"/></svg>Best score <strong id="best">0</strong></div>
       </div>
     </div>
@@ -247,7 +255,7 @@
       <svg><use href="#heart"/></svg><svg><use href="#heart"/></svg><svg><use href="#heart"/></svg>
     </div></div>
     <div class="timer"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><circle cx="16" cy="16" r="13"/><path d="M16 8v9l6 3" stroke-linecap="round"/></svg><span id="time">1:00</span></div>
-    <div id="power" hidden><svg><use href="#goldStar"/></svg><span id="powerTime"></span></div>
+    <div id="pace"><span id="kind" hidden>Daily</span><span id="speed">1.00× speed</span><span id="combo" hidden>2× gifts</span></div>
     <div id="callout" role="status"></div>
     <div id="guide"></div>
     <div id="controls">
@@ -261,10 +269,10 @@
     <button id="close" class="round" aria-label="Close"><svg><use href="#closeIcon"/></svg></button>
     <h2 id="heading"></h2>
     <div id="rules" hidden>
-      <p>Get FlurryPost’s gifts to the village in 60 seconds. You have three hearts.</p>
-      <div class="rule"><canvas id="giftIcon" width="96" height="96"></canvas><span>Catch gifts for <b>10 points</b> each. Grab five in a row to start scoring double.</span></div>
-      <div class="rule"><canvas id="logIcon" width="96" height="96"></canvas><span>Jump over logs. Dodge snowmen by changing lanes.</span></div>
-      <div class="rule"><canvas id="starIcon" width="96" height="96"></canvas><span>Grab a star for <b>5 seconds</b> of invincibility and a gift magnet.</span></div>
+      <p>Reach the village in 60 seconds. Your sled speeds up with every gift.</p>
+      <div class="rule"><canvas id="giftIcon" width="96" height="96"></canvas><span><b>Collect green gifts</b> for 10 points each. Catch five in a row to score double.</span></div>
+      <div class="rule"><canvas id="barrierIcon" width="96" height="96"></canvas><span><b>Jump over yellow hurdles</b> or switch lanes to avoid them.</span></div>
+      <div class="rule"><canvas id="wallIcon" width="96" height="96"></canvas><span><b>Dodge the red X.</b> The ice is too tall to jump. Each crash costs one heart.</span></div>
       <p class="hint">Swipe left, right or up. On a keyboard, use the arrow keys and Space to jump.</p>
     </div>
     <div id="receipt" hidden>
@@ -272,10 +280,44 @@
       <p id="record"></p>
       <div id="stamp"></div>
       <p id="summary"></p>
-      <button id="share" class="link">Share score</button>
+      <div id="submitArea" hidden>
+        <button id="post" class="blue">Post score</button>
+        <p id="postNote" role="status"></p>
+      </div>
+      <div class="resultLinks"><button id="resultsBoard" class="link">Leaderboard</button><button id="share" class="link">Share score</button></div>
     </div>
     <button id="mainAction" class="primary"></button>
     <button id="back" class="link">Back to title</button>
+  </dialog>
+  <dialog id="challenge" aria-labelledby="dailyTitle">
+    <button id="closeDay" class="round" aria-label="Close"><svg><use href="#closeIcon"/></svg></button>
+    <svg class="badge" aria-hidden="true"><use href="#calendar"/></svg>
+    <h2 id="dailyTitle">Daily challenge</h2>
+    <strong id="dateLabel"></strong>
+    <p>Everyone gets the same course today. Try as many times as you like. Your best score counts.</p>
+    <div id="dailyBest"><svg aria-hidden="true"><use href="#cup"/></svg>Today’s best <b id="dayScore"></b></div>
+    <p class="hint">New course at midnight IST</p>
+    <button id="startDay" class="primary">Start daily</button>
+    <button id="dailyLeaders" class="link">Daily leaderboard</button>
+  </dialog>
+  <dialog id="board" aria-labelledby="boardTitle">
+    <button id="closeBoard" class="round" aria-label="Close"><svg><use href="#closeIcon"/></svg></button>
+    <svg class="badge" aria-hidden="true"><use href="#cup"/></svg>
+    <h2 id="boardTitle">Leaderboard</h2>
+    <div class="tabs" aria-label="Course">
+      <button id="dayTab" aria-pressed="true">Daily</button>
+      <button id="classicTab" aria-pressed="false">Classic</button>
+    </div>
+    <p id="boardDate"></p>
+    <div id="scope" hidden>
+      <button id="global" aria-pressed="true">Global</button>
+      <button id="device" aria-pressed="false">This device</button>
+    </div>
+    <p id="boardStatus" role="status"></p>
+    <ol id="standings"></ol>
+    <p class="hint" id="boardBest"></p>
+    <button class="link" id="withdraw" hidden>Remove my score</button>
+    <button class="blue" id="boardPlay">Start daily</button>
   </dialog>
 </main>
 </body>

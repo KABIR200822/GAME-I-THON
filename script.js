@@ -1,5 +1,172 @@
 'use strict';
 
+function seeded(seed) {
+  return () => {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+}
+
+// The browser and the optional same-origin scoreboard replay the same fixed
+// 60 Hz simulation. A run is identified by its course seed and timed inputs.
+function polarRules() {
+  const duration=60, hz=60, jumpTicks=50;
+  const day = (now=Date.now()) => new Date(now+19800000).toISOString().slice(0,10);
+  function dailySeed(date) {
+    return Math.imul(Number(date.replaceAll('-','')),2654435761)>>>0;
+  }
+  function makeCourse(seed) {
+    const random=seeded(seed), rows=[];
+    const put=(z,lane,kind='gift')=>rows.push({z,lane,kind});
+    for(const z of [1,1.53,2.06]) put(z,0);
+    let lane=0;
+    for(let row=0,z=3.52;z<duration*2+5;row++) {
+      const previous=lane;
+      if(row===0) lane=random()<.5?-1:1;
+      else if(row===1) lane=0;
+      else if(random()>.21) lane=lane===0?(random()<.5?-1:1):0;
+      const others=[-1,0,1].filter(i=>i!==lane);
+      const jump=row===1||(row>2 && row%3===0);
+      if(jump) {
+        put(z,lane,'barrier');
+        if(row>2) put(z,others[row%2],'wall');
+        // Keep rewards clear of the obstacle's silhouette.
+        put(z-.86,lane); put(z+.46,lane); put(z+.89,lane);
+      } else {
+        const blocked=previous!==lane?previous:others[random()<.5?0:1];
+        put(z,blocked,row>2&&random()<.28?'barrier':'wall');
+        if(row>4 && (row>11||random()<.64))
+          put(z,others.find(n=>n!==blocked),random()<.6?'wall':'barrier');
+        put(z-.44,lane); put(z,lane); put(z+.48,lane);
+      }
+      z+=2.54-Math.min(.25,row*.009);
+    }
+    return rows.sort((a,b)=>b.z-a.z);
+  }
+  function start(seed) {
+    return {seed,rows:makeCourse(seed),tick:0,time:0,score:0,streak:0,gifts:0,
+      lives:3,x:0,lane:0,lean:0,hop:0,z:0,speed:1,hit:0,done:false};
+  }
+  function steer(r,d) {
+    if(d===0) {
+      if(r.hop) return false;
+      r.hop=jumpTicks;
+    } else {
+      if(Math.abs(r.lane+d)>1) return false;
+      r.lane+=d;
+    }
+    return true;
+  }
+  function height(r) {
+    const u=r.hop/jumpTicks;
+    return 4*u*(1-u);
+  }
+  function advance(r,effect) {
+    const dx=r.lane-r.x;
+    r.lean+=(Math.max(-1,Math.min(1,dx*3))-r.lean)*.23;
+    r.x+=Math.max(-.11,Math.min(.11,dx));
+    r.time=++r.tick/hz;
+    r.hop=Math.max(0,r.hop-1);
+    r.hit=Math.max(0,r.hit-1/hz);
+    r.z+=r.speed/hz;
+    while(r.rows.length && r.rows[r.rows.length-1].z<=r.z) {
+      const item=r.rows.pop();
+      const aligned=Math.abs(r.x-item.lane)<.5;
+      if(item.kind==='gift') {
+        if(!aligned) {r.streak=0;continue}
+        const value=r.streak>=5?20:10;
+        r.gifts++; r.streak++; r.score+=value;
+        // Each pickup speeds up the world, approaching twice the starting pace.
+        r.speed=1+r.score/(r.score+540);
+        if(effect)effect(value);
+      } else if(aligned && (item.kind==='wall'||height(r)<.26)) {
+        r.lives--; r.hit=.42; r.streak=0; r.lastHit=item.kind;
+        if(effect)effect(-1);
+        if(!r.lives)break;
+      }
+    }
+    r.done=!r.lives || r.tick>=duration*hz;
+  }
+  function replay(seed,moves) {
+    if(!Array.isArray(moves)||moves.length>900) return null;
+    const r=start(seed);
+    let i=0;
+    while(!r.done) {
+      while(i<moves.length && moves[i]?.[0]===r.tick) {
+        const action=moves[i++];
+        if(!Array.isArray(action)||action.length!==2||![-1,0,1].includes(action[1])||!steer(r,action[1]))return null;
+      }
+      advance(r);
+    }
+    return i===moves.length?r:null;
+  }
+  // Random device tags keep free-form text and real names off public boards.
+  function tag(key) {
+    const pick=seeded(parseInt(key.slice(0,8),16));
+    const word=words=>words.split(' ')[Math.floor(pick()*words.split(' ').length)];
+    return word('Snow Frost Pine Merry Icy Cocoa Tinsel Jolly Mint Arctic Cozy Polar')+' '+
+           word('Fox Owl Cub Hare Seal Puffin Lynx Otter Elk Finch Bear Orca')+' '+Math.floor(100+pick()*900);
+  }
+  return {duration,hz,day,dailySeed,start,steer,height,advance,replay,tag};
+}
+
+// Optional host adapter. A static copy uses the local board without a server.
+// Only an explicit Post score action sends a replay. Moves are never stored.
+async function scoreService(request,store) {
+  const game=polarRules();
+  const url=new URL(request.url), board=url.searchParams.get('board');
+  const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
+  const today=game.day(), previous=game.day(Date.now()-120000);
+  if(board!=='classic' && board!==today && board!==previous)return reply({error:'Day closed'},409);
+  if(!store)return reply({error:'Offline'},503);
+  const key='polar-v2/'+board+'.json';
+  const publicRows=rows=>rows.map(({name,score,gifts})=>({name,score,gifts}));
+  if(request.method==='GET') {
+    const object=await store.get(key);
+    return reply({rows:object?publicRows(await object.json()):[],today});
+  }
+  if(request.method!=='POST'||!request.headers.get('Content-Type')?.startsWith('application/json'))return reply({},405);
+  if(request.headers.get('Sec-Fetch-Site')==='cross-site')return reply({},403);
+  if(Number(request.headers.get('Content-Length'))>15000)return reply({},413);
+  let payload;
+  try {
+    const body=await request.text();
+    if(body.length>15000)return reply({},413);
+    payload=JSON.parse(body);
+  } catch {return reply({},400)}
+  const {id,seed,moves,score}=payload||{};
+  if(typeof id!=='string'||!(/^[a-f0-9]{32}$/).test(id))return reply({},400);
+  const remove=payload.action==='withdraw';
+  if(!remove && ((seed>>>0)!==seed || (board!=='classic' && seed!==game.dailySeed(board))))return reply({},400);
+  const result=remove?null:game.replay(seed,moves);
+  if(!remove && (!result||!result.score||result.score!==score))return reply({},422);
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id));
+  const player=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+  const entry=remove?null:{name:game.tag(id),player,score,gifts:result.gifts};
+  // Conditional writes preserve concurrent finishes. Each device gets one best.
+  for(let attempt=0;attempt<6;attempt++) {
+    const object=await store.get(key);
+    const rows=object?await object.json():[];
+    const old=rows.find(row=>row.player===player);
+    if(remove){
+      if(!old)return reply({rows:publicRows(rows)});
+      const remaining=rows.filter(row=>row!==old);
+      if(await store.put(key,JSON.stringify(remaining),{onlyIf:{etagMatches:object.etag}}))
+        return reply({rows:publicRows(remaining)});
+      continue;
+    }
+    if(old && old.score>=score)return reply({rows:publicRows(rows),rank:rows.indexOf(old)+1,kept:true});
+    const updated=rows.filter(row=>row!==old).concat(entry).sort((a,b)=>b.score-a.score).slice(0,20);
+    if(!updated.includes(entry))return reply({rows:publicRows(rows),rank:null});
+    const onlyIf=object?{etagMatches:object.etag}:{etagDoesNotMatch:'*'};
+    if(await store.put(key,JSON.stringify(updated),{onlyIf}))
+      return reply({rows:publicRows(updated),rank:updated.indexOf(entry)+1});
+  }
+  return reply({error:'Busy'},503);
+}
+
+const game=polarRules();
+
 // All artwork is drawn locally. Scenery is painted once per viewport, while
 // the playing surface and the drifting snow get independent animation layers.
 const $ = id => document.getElementById(id);
@@ -13,12 +180,6 @@ let w, h, dpr, tall, unit, horizon, nearY, laneWidth;
 let mode = 'home', flakes = [], staticWeather = false;
 const ink = '#0b2854';
 
-function seeded(seed) {
-  return () => {
-    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
-}
 function path(c, points, color, stroke, width = 1) {
   c.beginPath();
   c.moveTo(points[0], points[1]);
@@ -157,7 +318,7 @@ function drawScene() {
   if(home){
     const scatter=tall?[[.085,.36,14],[.91,.28,10],[.16,.13,7],[.12,.67,8],[.89,.53,14]]:[[.044,.36,14],[.46,.16,11],[.53,.47,13],[.966,.37,15],[.095,.61,8],[.895,.14,8],[.57,.1,6]];
     scatter.forEach(([x,y,r],i)=>crystal(bg,x*w,y*h,(tall?.82:1)*r*unit,i,'#ddf9ffbb'));
-    for(const [x,y,r] of (tall?[[.11,.28,11],[.87,.345,14],[.13,.48,9]]:[[.091,.244,13],[.49,.387,14],[.507,.21,11],[.911,.542,9],[.119,.523,8]])){
+    for(const [x,y,r] of (tall?[[.11,.28,11],[.87,.345,14],[.13,.48,9]]:[[.081,.19,13],[.49,.387,14],[.507,.21,11],[.911,.542,9],[.119,.523,8]])){
       glow(bg,x*w,y*h,r*unit*2,'#ffbb2866'); star(bg,x*w,y*h,r*unit,'#ffdb48','#fff19d',1.6,x*10);
     }
   }
@@ -271,8 +432,8 @@ function sprite(key,draw) {
 function blit(c,key,x,y,s) {
   c.drawImage(sprites[key],x-64*s,y-120*s,128*s,128*s);
 }
-for(const [index,colors] of [['gift',['#ff6c53','#fa193a','#b0133e']],['mint',['#5bf8d0','#11c498','#038189']]]) {
-  sprite(index,c=>{
+sprite('gift',c=>{
+    const colors=['#63ffbf','#0cce82','#018461'];
     const ribbon=grad(c,-70,0,'#fff48d','#ffd32e','#ff9315');
     rect(c,-38,-61,76,59,5,grad(c,-61,0,...colors),ink,4);
     rect(c,-8,-54,16,50,0,ribbon);
@@ -286,43 +447,37 @@ for(const [index,colors] of [['gift',['#ff6c53','#fa193a','#b0133e']],['mint',['
     line(c,-31,-35,-31,-17,'#ffffff77',3);
     star(c,22,-22,9,'#fff6ad');
   });
-}
-sprite('star',c=>{
-  glow(c,0,-57,64,'#fff145');
-  star(c,0,-57,51,'#ff9e13','#a4531f',7,0);
-  star(c,0,-59,48,grad(c,-111,-26,'#fff67a','#ffcf00','#ffab0b'),'#fffdd3',5,0);
-  line(c,-10,-77,-3,-91,'#fff',5);
-  oval(c,-10,-59,3.6,6,ink); oval(c,10,-59,3.6,6,ink);
-  shape(c,'M-7-48Q0-42 7-48',null,ink,3);
-});
-sprite('log',c=>{
-  rect(c,-53,-43,106,41,16,grad(c,-41,-3,'#cc7a3a','#a6472c','#662942'),ink,4);
-  line(c,-43,-20,4,-20,'#7d3629',3); line(c,-19,-12,18,-12,'#c16438',3);
-  oval(c,38,-22,17,21,'#ffc474',ink,3.8); oval(c,38,-22,10,14,'#ffd889','#ce7744',2.5);
-  oval(c,38,-22,4,7,'#c77444');
-  shape(c,'M-52-31Q-52-49-36-47Q-28-52-17-48L24-48Q41-50 47-39L34-35Q19-37 12-31L6-31Q0-26-6-31Q-16-36-23-30Q-29-22-34-30Q-41-36-52-31Z','#eafaff',ink,3);
-  shape(c,'M-16-16L-5-24 6-16',null,'#fff5bc',4);
-});
-sprite('man',c=>{
-  const frost=grad(c,-98,0,'#fffef4','#e1f5ff','#85bdec');
-  for (const d of [-1,1]) {
-    line(c,d*23,-34,d*49,-57,'#603647',5);
-    line(c,d*40,-48,d*39,-59,'#603647',4);
+// A short black-and-yellow hurdle with illuminated upward chevrons.
+sprite('barrier',c=>{
+  for(const x of [-44,44]){
+    rect(c,x-6,-40,12,38,3,'#233354',ink,4);
+    rect(c,x-13,-9,26,9,3,'#28324a',ink,3);
+    rect(c,x-6,-55,12,14,5,'#ff8b0b',ink,3);
+    oval(c,x,-51,4,3,'#fff4b4');
   }
-  oval(c,0,-30,32,30,frost,ink,4);
-  rect(c,9,-53,12,34,4,'#ec1735',ink,3);
-  oval(c,0,-54,28,10,'#f43242',ink,3);
-  oval(c,0,-72,25,22,grad(c,-93,-48,'#fff','#fffaf1','#95cdfd'),ink,3.7);
-  for(const d of [-1,1]) {
-    oval(c,d*9,-75,3,4,ink);
-    oval(c,d*17,-67,4.5,2.5,'#ffaaa4');
-    line(c,d*6,-80,d*12,-83,ink,2.8);
+  rect(c,-58,-46,116,34,5,'#ffb20b',ink,5);
+  rect(c,-55,-43,110,7,2,'#ffe965');
+  for(const side of [-1,1]){
+    c.save();c.scale(side,1);
+    for(const x of [15,35])path(c,[x,-42,x+11,-42,x+20,-16,x+9,-16],'#222341');
+    c.restore();
   }
-  oval(c,0,-34,3.6,3.6,ink); oval(c,0,-19,3.6,3.6,ink);
-  path(c,[-3,-70,17,-67,-3,-64],'#ff9417','#9a4524',1.7);
-  rect(c,-18,-115,36,25,4,'#233875',ink,3);
-  rect(c,-17,-100,34,10,0,'#ed2942');
-  rect(c,-29,-93,58,8,4,'#42487e',ink,3);
+  rect(c,-21,-58,42,47,6,'#1a2442','#ffcc23',4);
+  for(const y of [-39,-23])shape(c,'M-12 '+y+' l12 -10 12 10',null,'#fff365',6);
+});
+// A tall, jagged ice wall with an octagonal no-entry marker.
+sprite('wall',c=>{
+  path(c,[-54,-6,-52,-76,-33,-65,-24,-99,-5,-82,8,-116,25,-103,30,-72,50,-89,54,-5],
+       grad(c,-116,-5,'#9adaff','#416ca4','#192f61'),ink,5);
+  path(c,[-49,-69,-29,-39,-47,-11],'#82c8f8');
+  path(c,[-22,-92,-12,-77,-23,-47],'#90d9ff');
+  path(c,[-4,-80,10,-110,19,-103,5,-50],'#e3faff');
+  path(c,[49,-78,46,-12,28,-55],'#79bae1');
+  rect(c,-56,-13,112,13,4,'#961536',ink,4);
+  for(let x=-54;x<45;x+=22)path(c,[x,-3,x+7,-10,x+17,-10,x+10,-3],'#ff5558');
+  const oct=[-17,-94,17,-94,40,-71,40,-38,17,-15,-17,-15,-40,-38,-40,-71];
+  path(c,oct,'#ed143c',ink,10); path(c,oct,grad(c,-95,-17,'#ff4d46','#d70532'),'#fff',4);
+  line(c,-17,-71,17,-38,'#fff',11); line(c,17,-71,-17,-38,'#fff',11);
 });
 sprite('post',c=>{
   rect(c,-5,-83,10,83,4,'#fff',ink,2);
@@ -334,19 +489,14 @@ sprite('post',c=>{
 sprite('pine',c=>pine(c,0,0,103));
 sprite('lights',c=>pine(c,0,0,103,0,true));
 sprite('house',c=>cabin(c,0,0,112,0));
-for (const [id,key] of [['giftIcon','gift'],['logIcon','log'],['starIcon','star']]) {
-  blit($(id).getContext('2d'),key,48,id==='logIcon'?70:88,.82);
+for (const key of ['gift','barrier','wall']) {
+  blit($(key+'Icon').getContext('2d'),key,48,key==='barrier'?73:93,.77);
 }
 
 // The back of the courier is a small articulated drawing. Lean, scarf,
 // flippers and powder trails follow lateral motion and jumps independently.
-function courier(c,x,y,scale,lean,t,jump,powered,hit) {
+function courier(c,x,y,scale,lean,t,jump,hit) {
   c.save(); c.translate(x,y); c.scale(scale,scale);
-  if (powered) {
-    glow(c,0,-55,104,'#ffdf30dd');
-    oval(c,0,-56,73,79,'#ffef4624','#fff792',3);
-    for(let i=0;i<5;i++) star(c,sin(t*4+i*1.257)*73,-55+cos(t*4+i*1.257)*75,7,'#ffcf2e','#fffad6',2,t*3);
-  }
   if(hit>0 && floor(hit*9)%2 && !reduced.matches) c.globalAlpha=.51;
   c.rotate(lean*.15);
   c.scale(1,1+sin(t*12)*.009);
@@ -379,10 +529,8 @@ function courier(c,x,y,scale,lean,t,jump,powered,hit) {
   c.restore(); c.restore();
 }
 
-// Course positions are in distance units. Each row gets a safe lane and
-// the route only moves one lane at a time, even in the faster final stretch.
-const duration=60, jumpDuration=.86;
-const distance = time => time+.004*time*time;
+const duration=game.duration;
+let accumulator=0;
 let run, pausedFrom, lastFrame, touch, best=0, soundOn=true, audio;
 try {
   best=Number(localStorage.getItem('fp-best'))||0;
@@ -407,7 +555,7 @@ function fx(event) {
   if(!soundOn || !audio) return;
   const settings={
     tap:[480,280,.075,.075], gift:[800,1720,.125,.09], hit:[145,28,.29,.19],
-    hop:[210,650,.17,.08], star:[440,2200,.33,.085], finish:[540,1540,.48,.11],
+    hop:[210,650,.17,.08], finish:[540,1540,.48,.11],
     stop:[300,68,.45,.09], move:[180,340,.055,.033]
   };
   const [from,to,length,volume]=settings[event];
@@ -421,44 +569,10 @@ function fx(event) {
   source.start(start); source.stop(start+length+.015);
 }
 
-function makeCourse() {
-  const course=[];
-  function put(time,lane,kind,high=false) {
-    if(time<duration-.65) course.push({time,lane,kind,high,z:distance(time)});
-  }
-  for(const time of [1,1.52,2.04]) put(time,0,'gift');
-  let lane=0, nextStar=9, row=0;
-  for(let t=3.35;t<duration-.9;){
-    const period=2.38-.86*t/duration;
-    const pick=Math.random();
-    const lastLane=lane;
-    if(row===0) lane=-1;
-    else if(row===1) lane=0;
-    else if(pick>.24) lane=lane!==0?0:(Math.random()<.5?-1:1);
-    const jumpRow=row===1||row%4===3;
-    const others=[-1,0,1].filter(n=>n!==lane);
-    if(jumpRow) {
-      put(t,lane,'log');
-      if(row>2) put(t,others[row%2],'man');
-    } else {
-      const first=lastLane!==lane?lastLane:others[Math.random()<.5?0:1];
-      put(t,first,row%3===2?'log':'man');
-      if(t>14 && (row%3!==0||t>40)) put(t,others.find(n=>n!==first),Math.random()<.58?'man':'log');
-    }
-    const gift=row%2===0?'mint':'gift';
-    put(t-(jumpRow?.66:.36),lane,gift);
-    if(t>=nextStar) {
-      put(t,lane,'star',jumpRow); nextStar=t+13;
-    } else put(t,lane,gift,jumpRow);
-    put(t+period*.24,lane,gift);
-    row++; t+=period;
-  }
-  return course.sort((a,b)=>b.z-a.z);
-}
 function setMode(next) {
   mode=next; app.dataset.mode=mode;
   const home=mode==='home';
-  $('home').hidden=$('help').hidden=!home;
+  $('home').hidden=$('help').hidden=$('leaders').hidden=!home;
   $('hud').hidden=$('pause').hidden=home;
   $('track').setAttribute('aria-hidden',String(home));
   if (home) ctx.clearRect(0,0,w,h);
@@ -473,38 +587,34 @@ function announce(text,seconds=.8) {
 }
 function hud() {
   $('score').textContent=run.score;
-  $('time').textContent=run.time<=0?'1:00':'0:'+String(ceil(max(0,duration-run.time))).padStart(2,'0');
+  const left=ceil(duration-run.time);
+  $('time').textContent=left===60?'1:00':'0:'+String(left).padStart(2,'0');
   $('life').setAttribute('aria-label',run.lives===1?'1 life':run.lives+' lives');
   Array.from($('life').children).forEach((el,i)=>el.classList.toggle('empty',i>=run.lives));
-  $('power').hidden=run.star<=0 && run.streak<5;
-  $('powerTime').textContent=[run.star>0?'Magnet '+ceil(run.star)+'s':'',run.streak>=5?'2× gifts':''].filter(Boolean).join(' · ');
+  $('kind').hidden=run.board==='classic';
+  $('speed').textContent=run.speed.toFixed(2)+'× speed';
+  $('combo').hidden=run.streak<5;
 }
-function launch(){
-  if ($('panel').open) $('panel').close();
+function launch(daily=false){
+  for(const dialog of [board,challenge,panel]) if(dialog.open) dialog.close();
   unlock(); fx('tap');
-  run={time:0,score:0,gifts:0,lives:3,lane:0,x:0,lean:0,hop:0,star:0,hit:0,streak:0,
-    rows:makeCourse(),count:2.25,particles:[],trail:[],message:0};
+  const date=game.day();
+  const seed=daily?game.dailySeed(date):floor(Math.random()*4294967296);
+  run={...game.start(seed),board:daily?date:'classic',moves:[],count:2.25,particles:[],trail:[],message:0};
   $('guide').textContent=tall||matchMedia('(pointer:coarse)').matches?'Swipe to steer • Swipe up to jump':'←  →  Steer     •     Space to jump';
-  setMode('ready'); announce('3',3); hud(); drawScene(); lastFrame=performance.now();
+  setMode('ready'); announce('3',3); hud(); drawScene(); lastFrame=performance.now(); accumulator=0;
 }
 function home(){
-  if($('panel').open) $('panel').close();
+  if(panel.open) panel.close();
   $('best').textContent=best; setMode('home'); drawScene();
   run=null;
 }
 function move(d) {
-  if(mode!=='playing' && mode!=='ready') return;
-  if(d===0) {
-    if(run.hop<=0 && mode==='playing'){run.hop=jumpDuration; fx('hop')}
-  } else {
-    const target=clamp(run.lane+d,-1,1);
-    if (target!==run.lane) fx('move');
-    run.lane=target;
+  if(mode!=='playing')return;
+  if(game.steer(run,d)){
+    if(run.moves.length<=900)run.moves.push([run.tick,d]);
+    fx(d?'move':'hop');
   }
-}
-function jumpHeight() {
-  const u=run.hop/jumpDuration;
-  return 4*u*(1-u);
 }
 function burst(lane,caption,color,amount) {
   const x=w/2+lane*laneWidth, y=nearY-heroSize()*.74;
@@ -516,51 +626,33 @@ function burst(lane,caption,color,amount) {
 }
 function finish(won) {
   setMode('end');
-  const record=run.score>best;
-  if(record) {
+  const daily=run.board!=='classic';
+  const before=daily?localBest(run.board):best;
+  const record=run.score>before;
+  if(!daily&&record) {
     best=run.score;
-    try {localStorage.setItem('fp-best',String(best))} catch {}
+    save('fp-best',String(best));
   }
+  saveRun();
   fx(won?'finish':'stop');
   $('total').textContent=run.score;
-  $('record').textContent=record?'New personal best!':'Best score '+best;
+  $('record').textContent=record?(daily?'New daily best!':'New personal best!'):(daily?'Daily best ':'Best score ')+max(before,run.score);
+  const gifts=run.gifts+(run.gifts===1?' gift':' gifts');
   $('summary').textContent=won?
-    'You delivered '+run.gifts+(run.gifts===1?' gift':' gifts')+' to the village with '+run.lives+' heart'+(run.lives===1?'':'s')+' left.':
-    'You collected '+run.gifts+(run.gifts===1?' gift':' gifts')+' in '+floor(run.time)+' seconds. '+(run.lastHit==='man'?'Change lanes to dodge snowmen.':'Jump just before you reach a log.');
-  const rank=run.gifts>=72?'Polar legend':run.gifts>=40?'Snow ace':'Sled scout';
-  $('stamp').textContent='FlurryPost • '+(won?rank:'Rookie');
+    'You delivered '+gifts+' with '+run.lives+' heart'+(run.lives===1?'':'s')+' left.':
+    'You caught '+gifts+' in '+floor(run.time)+' seconds. '+(run.lastHit==='wall'?'Change lanes at the red X.':'Jump just before the yellow hurdle.');
+  const rank=run.gifts>=90?'Polar legend':run.gifts>=50?'Snow ace':'Sled scout';
+  $('stamp').textContent=(daily?'Daily':'Classic')+' • '+(won?rank:'Rookie');
   $('share').textContent='Share score';
+  $('submitArea').hidden=!online||!run.score||run.moves.length>900;
+  $('post').disabled=false;
+  $('post').textContent='Post as '+game.tag(player);
+  $('postNote').textContent='Share your score on the global '+(daily?'daily':'classic')+' board.';
   announce(''); $('guide').textContent='';
   showPanel(won?'Delivered!':'Out of hearts','Play again');
 }
-function resolveRow(item) {
-  const {kind,lane}=item;
-  const aligned=abs(run.x-lane)<.51;
-  const power=run.star>0;
-  if(kind==='log'||kind==='man') {
-    if(aligned && run.hit<=0 && !power && (kind==='man'||jumpHeight()<.28)) {
-      run.lives--; run.hit=1.48; run.streak=0; run.lastHit=kind;
-      burst(lane,'−1','#ff5d58',16); fx('hit');
-    } else if(aligned && power) burst(lane,'','#fff39b',10);
-    return;
-  }
-  if(!power && (!aligned || (item.high && jumpHeight()<.28))) {
-    run.streak=0;
-    return;
-  }
-  if(kind==='star') {
-    fx('star'); run.star=5; announce('Star rush!',.72); burst(run.x,'','#ffe229',24);
-  } else {
-    const value=run.streak>=5?20:10;
-    run.gifts++; run.streak++; run.score+=value;
-    fx('gift'); burst(run.x,'+'+value,'#ffde3b',8);
-    if(run.streak===5) announce('2× gifts!',.7);
-  }
-}
-function step(dt) {
-  const dx=run.lane-run.x;
-  run.lean+=(clamp(dx*3,-1,1)-run.lean)*min(1,dt*14);
-  run.x+=clamp(dx,-dt*6.6,dt*6.6);
+function step() {
+  const dt=1/game.hz;
   if(mode==='ready') {
     const prev=ceil(run.count/.75);
     run.count-=dt;
@@ -568,29 +660,28 @@ function step(dt) {
     else if(ceil(run.count/.75)!==prev){announce(String(prev-1),1);fx('tap')}
     return;
   }
-  const oldTime=run.time;
-  run.time=min(duration,run.time+dt);
+  const oldTime=run.time, oldZ=run.z, oldStreak=run.streak;
   if(run.message>0 && (run.message-=dt)<=0) announce('');
-  if(run.time>=2.2 && oldTime<2.2) $('guide').textContent='';
-  if(run.time>=2.35 && oldTime<2.35) announce('Dodge!',.72);
-  if(run.time>=5.10 && oldTime<5.10) announce('Jump!',.68);
+  game.advance(run,value=>{
+    if(value<0) {
+      burst(run.x,'−1','#ff5d58',16); fx('hit');
+    } else {
+      fx('gift'); burst(run.x,'+'+value,'#ffde3b',8);
+      if(run.streak===5)announce('2× gifts!',.68);
+    }
+  });
+  if(run.z>=2.2 && oldZ<2.2) $('guide').textContent='';
+  if(run.z>=2.48 && oldZ<2.48) announce('Dodge!',.64);
+  if(run.z>=5.48 && oldZ<5.48) announce('Jump!',.52);
   if(run.time>=55 && oldTime<55) announce('Final push!',.77);
-  let changed=ceil(duration-oldTime)!==ceil(duration-run.time);
-  const oldStar=run.star;
-  for(const key of ['hop','hit','star']) run[key]=max(0,run[key]-dt);
-  if(ceil(oldStar)!==ceil(run.star)) changed=true;
-  while(run.rows.length && run.rows[run.rows.length-1].time<=run.time) {
-    resolveRow(run.rows.pop()); changed=true;
-    if(!run.lives) break;
-  }
-  if (changed) hud();
-  if (!run.lives || run.time>=duration) { finish(run.lives>0); return }
+  if(oldStreak!==run.streak||ceil(duration-oldTime)!==ceil(duration-run.time)||run.hit===.42)hud();
+  if(run.done){ finish(run.lives>0); return }
   for(const p of run.particles){
     p.x+=p.dx*dt; p.y+=p.dy*dt; p.life-=dt;
     if(!p.caption) p.dy+=dt*h*.73;
   }
   run.particles=run.particles.filter(p=>p.life>0);
-  if(!run.trail.length || run.time-run.trail[0].t>.02) run.trail.unshift({x:run.x,t:run.time,jump:run.hop>0});
+  if(!run.trail.length || run.time-run.trail[0].t>.02) run.trail.unshift({x:run.x,z:run.z,t:run.time,jump:run.hop>0});
   if(run.trail.length>24) run.trail.pop();
 }
 
@@ -643,7 +734,7 @@ function road(t,z) {
       }
     }
   }
-  const remaining=distance(duration)-z;
+  const remaining=(duration-t)*run.speed;
   if(remaining<4.7) {
     const s=scaleAt(remaining), y=ground(s);
     c.save(); c.translate(mid,y); c.scale(s*laneWidth/100,s*laneWidth/100);
@@ -659,14 +750,14 @@ function road(t,z) {
   }
 }
 function showRun() {
-  const c=ctx, t=run.time, z=distance(t), s=heroSize();
+  const c=ctx, t=run.time, z=run.z, s=heroSize();
   c.clearRect(0,0,w,h);
   road(t,z);
-  const jump=jumpHeight(), x=w/2+laneWidth*run.x, y=nearY-jump*s*.94;
+  const jump=game.height(run), x=w/2+laneWidth*run.x, y=nearY-jump*s*.94;
   // Curved marks left in the snow by the runners.
   for(let i=1;i<run.trail.length;i++){
     const a=run.trail[i-1], b=run.trail[i]; if(a.jump||b.jump)continue;
-    const k=scaleAt(distance(a.t)-z), l=scaleAt(distance(b.t)-z);
+    const k=scaleAt(a.z-z), l=scaleAt(b.z-z);
     if(k>1.7||l>1.7)break;
     for(const sign of [-1,1]){
       const off=sign*s*.245, xa=w/2+k*(a.x*laneWidth+off), xb=w/2+l*(b.x*laneWidth+off);
@@ -676,22 +767,27 @@ function showRun() {
   }
   for(const item of run.rows) {
     const delta=item.z-z;
-    if(delta>4.72)continue;
-    const k=scaleAt(delta), pick=['gift','mint','star'].includes(item.kind);
-    const pull=pick && run.star>0 ? max(0,1-delta*2.4)**2 : 0;
-    const a=w/2+laneWidth*k*(item.lane+(run.x-item.lane)*pull);
-    const b=ground(k);
-    const scale=k*min(laneWidth*.0085,h*.00187);
+    if(delta>4.72||delta>(duration-t)*run.speed)continue;
+    const k=scaleAt(delta), pick=item.kind==='gift';
+    const a=w/2+laneWidth*k*item.lane, b=ground(k);
+    const scale=k*min(laneWidth*.0086,h*.002);
     c.save();
     if(delta>3.9)c.globalAlpha=clamp((4.72-delta)/.82,0,1);
-    oval(c,a,b,scale*(pick?25:43),scale*8,'#2569aa45');
     if(pick){
-      c.translate(a,b-(item.high?scale*79:0)-scale*(9+sin(t*4+item.z)*3)-pull*(nearY-y));
-      c.rotate(.105*sin(t*4+item.z));
-      if(item.kind==='star')glow(c,0,-44*scale,scale*87,'#fff528');
-      blit(c,item.kind,0,0,scale*.685);
+      oval(c,a,b,scale*26,scale*7,'#16857e61');
+      c.translate(a,b-scale*(10+sin(t*4+item.z)*3));
+      c.rotate(.085*sin(t*4+item.z));
+      glow(c,0,-34*scale,scale*57,'#b4ff88ee');
+      blit(c,'gift',0,0,scale*.71);
     } else {
-      blit(c,item.kind,a,b,scale*(item.kind==='log'?.98:.94));
+      const wide=scale*60;
+      const color=item.kind==='wall'?'#ff164c':'#ffac08';
+      oval(c,a,b,wide,scale*10,color+'70');
+      // A coloured ground marking remains visible when the sled passes in front.
+      for(const side of [-1,1]){
+        line(c,a+side*wide*.9,b,a+side*wide*1.1,b+scale*14,color,4*scale);
+      }
+      blit(c,item.kind,a,b,scale);
     }
     c.restore();
   }
@@ -704,7 +800,7 @@ function showRun() {
       oval(c,a,b,s*(1-u)*.065,s*(1-u)*.06,'#ffffffe0');
     }
   }
-  courier(c,x,y,s/130,run.lean,t,jump,run.star>0,run.hit);
+  courier(c,x,y,s/130,run.lean,t,jump,run.hit);
   for(const p of run.particles){
     c.globalAlpha=min(1,p.life*4);
     if(p.caption){
@@ -714,10 +810,158 @@ function showRun() {
     }else star(c,p.x,p.y,6*unit,p.color,'#fff8c8',1,t*9);
   }
   c.globalAlpha=1;
-  if(run.hit>1.18 && !reduced.matches){
-    c.fillStyle='rgba(247,25,48,'+(run.hit-1.18)*.67+')'; c.fillRect(0,0,w,h);
+  if(run.hit>.12 && !reduced.matches){
+    c.fillStyle='rgba(247,25,48,'+(run.hit-.12)*.67+')'; c.fillRect(0,0,w,h);
   }
 }
+
+// Classic and date-specific boards remain available in all three-file copies.
+// Personal runs live in this browser. Global posting is deliberately opt-in.
+const board=$('board'), challenge=$('challenge');
+const online=location.protocol==='https:' && location.hostname.endsWith('.chatgpt.site');
+function load(key,fallback){
+  try { return localStorage.getItem(key)||fallback } catch { return fallback }
+}
+function save(key,value){
+  try{ localStorage.setItem(key,value) }catch{}
+}
+const player=load('fp-player',Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join(''));
+save('fp-player',player);
+let historyRows=[];
+try{
+  const scores=JSON.parse(load('fp-scores','[]'));
+  if(Array.isArray(scores))historyRows=scores.filter(r=>r&&Number.isFinite(r.score));
+}catch{}
+if(best>0 && !historyRows.some(row=>row.board==='classic' && row.score>=best)){
+  historyRows.push({board:'classic',score:best,stamp:null});
+}
+const localRows=key=>historyRows.filter(row=>row.board===key).sort((a,b)=>b.score-a.score).slice(0,20);
+const localBest=key=>localRows(key)[0]?.score||0;
+function saveRun(){
+  historyRows.unshift({board:run.board,score:run.score,gifts:run.gifts,stamp:Date.now()});
+  historyRows=localRows('classic').concat(localRows(game.day()));
+  save('fp-scores',JSON.stringify(historyRows));
+}
+const formatDay=key=>new Date(key+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Kolkata'});
+let selected='classic', shared=online, boardRequest=0, currentDay=game.day();
+function setDay(){
+  currentDay=game.day();
+  $('dateLabel').textContent=formatDay(currentDay);
+  $('dayScore').textContent=localBest(currentDay);
+}
+setInterval(()=>{
+  if(currentDay===game.day())return;
+  setDay();
+  if(board.open && selected!=='classic'){selected=currentDay;renderBoard()}
+},10000);
+
+async function scoresAPI(key,runData){
+  const controller=new AbortController(), timeout=setTimeout(()=>controller.abort(),8500);
+  try{
+    const options={signal:controller.signal,cache:'no-store',credentials:'omit'};
+    if(runData) Object.assign(options,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(runData)});
+    const response=await fetch('./scores?board='+encodeURIComponent(key),options);
+    if(!response.ok)throw new Error(String(response.status));
+    const result=await response.json();
+    if(!Array.isArray(result.rows))throw new Error('Offline');
+    return result;
+  }finally{clearTimeout(timeout)}
+}
+async function post(){
+  const target=run;
+  $('post').disabled=true;
+  $('postNote').textContent='Checking your run…';
+  try{
+    const {rows,rank,kept}=await scoresAPI(target.board,{seed:target.seed,id:player,moves:target.moves,score:target.score});
+    if(target!==run)return;
+    $('post').textContent=rank?'Rank #'+rank+' • '+game.tag(player):'Run checked';
+    $('postNote').textContent=kept?'Your previous best is still on the board.':rank?'Posted to the global leaderboard.':'You need more points to enter the top 20.';
+    if(board.open && shared && selected===target.board)renderBoard(rows);
+  }catch(error){
+    if(target!==run)return;
+    $('postNote').textContent=error.message==='409'?'That challenge has closed.':error.message==='422'?'Run could not be verified.':'Couldn’t reach the leaderboard. Your local score is saved.';
+    $('post').disabled=error.message==='409';
+  }
+}
+function mark(id,value){$(id).setAttribute('aria-pressed',String(value))}
+async function renderBoard(postedRows){
+  const ref=++boardRequest;
+  const daily=selected!=='classic';
+  const list=$('standings'), status=$('boardStatus');
+  mark('dayTab',daily);mark('classicTab',!daily);mark('global',shared);mark('device',!shared);
+  $('scope').hidden=!online;
+  $('boardDate').textContent=daily?formatDay(selected)+' · Resets at midnight IST':'All-time scores';
+  $('boardBest').textContent='Your best · '+(daily?localBest(selected):best);
+  $('boardPlay').textContent=daily?'Start daily':'Play classic';
+  $('withdraw').hidden=true;
+  $('withdraw').textContent='Remove my score';
+  list.replaceChildren();
+  status.textContent=shared?'Loading scores…':'';
+  let rows, globalRows=shared;
+  if(shared) {
+    try { rows=postedRows||(await scoresAPI(selected)).rows }
+    catch {globalRows=false}
+  }
+  if(ref!==boardRequest || !board.open)return;
+  if(!globalRows)rows=localRows(selected);
+  const offline=shared && !globalRows;
+  status.textContent=offline?'Global board unavailable. Showing this device.':
+    rows.length?(globalRows?'Top 20 · Best score per player':'Top runs on this device'):
+      (globalRows?'No scores posted yet. Take the first spot!':'Play a round to set your first score.');
+  for(const [i,row] of rows.entries()){
+    const line=document.createElement('li');
+    const mine=globalRows && row.name===game.tag(player);
+    if(mine){line.className='mine';$('withdraw').hidden=false}
+    const label=globalRows?row.name+(mine?' · You':''):
+      !row.stamp?'Previous best':new Date(row.stamp).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+    for(const content of [i+1,label,row.score]){
+      const span=document.createElement('span');
+      span.textContent=content;
+      line.append(span);
+    }
+    list.append(line);
+  }
+}
+function openBoard(key){
+  selected=key;
+  shared=online;
+  board.showModal();
+  board.scrollTop=0;
+  renderBoard();
+}
+$('leaders').onclick=()=>openBoard(game.day());
+$('daily').onclick=()=>{unlock();fx('tap');setDay();challenge.showModal()};
+$('closeDay').onclick=()=>challenge.close();
+$('startDay').onclick=()=>launch(true);
+$('dailyLeaders').onclick=()=>openBoard(game.day());
+$('closeBoard').onclick=()=>board.close();
+$('resultsBoard').onclick=()=>openBoard(run.board);
+$('post').onclick=post;
+$('withdraw').onclick=async()=>{
+  const button=$('withdraw');
+  if(button.textContent==='Remove my score'){
+    button.textContent='Confirm removal';
+    return;
+  }
+  const ref=boardRequest;
+  button.disabled=true;
+  try{
+    const {rows}=await scoresAPI(selected,{action:'withdraw',id:player});
+    if(run?.board===selected){
+      $('post').disabled=false;
+      $('post').textContent='Post as '+game.tag(player);
+      $('postNote').textContent='Your score is no longer public.';
+    }
+    if(ref===boardRequest)renderBoard(rows);
+  }catch{
+    if(ref===boardRequest)$('boardStatus').textContent='Could not remove your score. Try again.';
+  }finally{button.disabled=false}
+};
+$('dayTab').onclick=()=>{selected=game.day();renderBoard()};
+$('classicTab').onclick=()=>{selected='classic';renderBoard()};
+$('global').onclick=()=>{shared=true;renderBoard()};
+$('device').onclick=()=>{shared=false;renderBoard()};
+$('boardPlay').onclick=()=>launch(selected!=='classic');
 
 const panel=$('panel');
 function showPanel(title,action) {
@@ -747,15 +991,15 @@ panel.addEventListener('cancel',e=>{ e.preventDefault(); closePanel() });
 $('pause').onclick=pause;
 $('close').onclick=closePanel;
 $('back').onclick=home;
-$('start').onclick=launch;
-$('mainAction').onclick=()=>mode==='paused'?resume():launch();
+$('start').onclick=()=>launch();
+$('mainAction').onclick=()=>mode==='paused'?resume():launch(mode==='end'&&run.board!=='classic');
 $('help').onclick=()=>{unlock();fx('tap');showPanel('How to play','Play now')};
 $('sound').onclick=()=>{
   soundOn=!soundOn; unlock(); fx('tap'); updateSound();
   try{ localStorage.setItem('fp-sound',soundOn?'on':'off') }catch{}
 };
 $('share').onclick=async()=>{
-  const text='I scored '+run.score+' points in FlurryPost’s Polar Dash! Can you beat my run?';
+  const text='I scored '+run.score+' points in FlurryPost’s Polar Dash'+(run.board==='classic'?'':' daily challenge ('+run.board+')')+'! Can you beat my run?';
   try{
     if (navigator.share) await navigator.share({title:'Polar Dash',text});
     else { await navigator.clipboard.writeText(text); $('share').textContent='Score copied!' }
@@ -768,6 +1012,7 @@ $('share').onclick=async()=>{
 };
 window.addEventListener('keydown',e=>{
   if(e.altKey||e.metaKey||e.ctrlKey) return;
+  if(board.open||challenge.open)return;
   if(panel.open) {
     if(mode==='paused'&&e.code==='KeyP'&&!e.repeat) resume();
     return;
@@ -812,14 +1057,14 @@ window.addEventListener('blur',pause);
 window.addEventListener('resize',()=>{if(run)showRun()});
 
 function frame(now) {
-  const dt=clamp((now-lastFrame)/1000,0,.12);
+  const dt=clamp((now-lastFrame)/1000,0,.29);
   lastFrame=now;
   if(mode==='playing'||mode==='ready') {
-    // Substeps keep collisions and jumps consistent on slower phones.
-    for(let left=dt;left>0 && mode!=='end';left-=1/90)step(min(left,1/90));
+    accumulator+=dt*game.hz;
+    while(accumulator>=1&&mode!=='end'){step();accumulator--}
     showRun();
   }
-  if(!panel.open)snow(now*.001,dt);
+  if(!panel.open&&!board.open&&!challenge.open)snow(now*.001,dt);
   requestAnimationFrame(frame);
 }
 setMode('home');
