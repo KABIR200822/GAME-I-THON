@@ -642,7 +642,7 @@ function fx(event) {
     case 'tap': sweep(580,230,.055,.09,'triangle'); break;
     case 'move': frost(.075,.09,1800,420); break;
     case 'hop': sweep(160,820,.15,.11); frost(.14,.1,700,3900); break;
-    case 'bar': bell(); break;
+    case 'bar': bell(.8); break;
     case 'combo': bell(1.2); frost(.28,.13,800,8500); break;
     case 'hit': sweep(130,32,.25,.22,'triangle'); frost(.27,.25,2400,300,'lowpass'); break;
     case 'stop': sweep(125,45,.36,.18,'triangle'); break;
