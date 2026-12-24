@@ -106,4 +106,4 @@ Prize wheel rewards are demonstration prizes only, with no cash value or redempt
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:10254B,50:1557A2,100:DF2947&height=120&section=footer" width="100%" alt="" />
 
 </div>
-chandan ganta 133 @gmail.com
+
