@@ -9,7 +9,10 @@ function seeded(seed) {
 
 // Fixed 60 Hz steps keep steering and jumps independent of the display refresh rate.
 function polarRules() {
-  const duration=60, hz=60, jumpTicks=32;
+  const duration=45, hz=60, jumpTicks=28;
+  const startSpeed=3, maxSpeed=5.6;
+  // Accelerate most in the first few rows, then ease toward the speed limit.
+  const speedAt=score=>startSpeed+(maxSpeed-startSpeed)*score/(score+540);
   const day = (now=Date.now()) => new Date(now+19800000).toISOString().slice(0,10);
   function dailySeed(date) {
     return Math.imul(Number(date.replaceAll('-','')),2654435761)>>>0;
@@ -24,7 +27,7 @@ function polarRules() {
     }
     for(const z of [1,1.53,2.06]) put(z,0);
     let lane=0;
-    for(let row=0,z=3.52;z<duration*4+5;row++) {
+    for(let row=0,z=3.52;z<duration*maxSpeed+8;row++) {
       const previous=lane;
       if(row===0) lane=random()<.5?-1:1;
       else if(row===1) lane=0;
@@ -49,7 +52,7 @@ function polarRules() {
   }
   function start(seed) {
     return {seed,rows:makeCourse(seed),tick:0,time:0,score:0,streak:0,bars:0,
-      lives:1,x:0,lane:0,lean:0,hop:0,z:0,speed:2.2,hit:0,done:false};
+      lives:1,x:0,lane:0,lean:0,hop:0,z:0,speed:startSpeed,hit:0,done:false};
   }
   function steer(r,d) {
     if(d===0) {
@@ -69,7 +72,7 @@ function polarRules() {
     if(r.done)return;
     const dx=r.lane-r.x;
     r.lean+=(Math.max(-1,Math.min(1,dx*3))-r.lean)*.23;
-    r.x+=Math.max(-.17,Math.min(.17,dx));
+    r.x+=Math.max(-.2,Math.min(.2,dx));
     r.time=++r.tick/hz;
     r.hop=Math.max(0,r.hop-1);
     r.hit=Math.max(0,r.hit-1/hz);
@@ -81,8 +84,7 @@ function polarRules() {
         if(!aligned) {r.streak=0;continue}
         const value=r.streak>=5?20:10;
         r.bars++; r.streak++; r.score+=value;
-        // Each pickup speeds up the world, approaching four times the original starting pace.
-        r.speed=2.2+1.8*r.score/(r.score+540);
+        r.speed=speedAt(r.score);
         if(effect)effect(value);
       } else if(aligned && (item.kind==='wall'||height(r)<.26)) {
         r.lives--; r.hit=.42; r.streak=0; r.lastHit=item.kind;
@@ -544,7 +546,7 @@ function hud() {
   $('target').textContent=run.score===game.limit?'Perfect!':run.score>=target?'New best!':'Goal '+target;
   $('meter').value=Math.min(1,run.score/target);
   const left=ceil(duration-run.time);
-  $('time').textContent=left===60?'1:00':'0:'+String(left).padStart(2,'0');
+  $('time').textContent=floor(left/60)+':'+String(left%60).padStart(2,'0');
   $('life').setAttribute('aria-label',run.lives===1?'1 life':run.lives+' lives');
   Array.from($('life').children).forEach((el,i)=>el.classList.toggle('empty',i>=run.lives));
   $('kind').hidden=run.board==='classic';
@@ -696,10 +698,12 @@ function step() {
       else if(run.streak===5)announce('2× bars!',.68);
     }
   });
-  if(run.z>=2.2 && oldZ<2.2) $('guide').textContent='';
-  if(run.z>=2.48 && oldZ<2.48) announce('Dodge!',.64);
-  if(run.z>=5.48 && oldZ<5.48) announce('Jump!',.52);
-  if(run.time>=55 && oldTime<55) announce('Final push!',.77);
+  if(run.z>=1.65 && oldZ<1.65) {
+    $('guide').textContent='';
+    announce('Dodge!',.55);
+  }
+  if(run.z>=4.8 && oldZ<4.8) announce('Jump!',.52);
+  if(run.time>=duration-5 && oldTime<duration-5) announce('Final push!',.77);
   if(oldStreak!==run.streak||ceil(duration-oldTime)!==ceil(duration-run.time)||run.hit===.42)hud();
   if(run.done){ finish(run.lives>0); return }
   for(const p of run.particles){
@@ -730,19 +734,19 @@ function road(t,z) {
     plane(start,end,1.62*side,1.83*side,'#dff6ff');
     plane(start,end,.48*side,.52*side,'#88bcee88');
   }
-  for(let i=floor(z/.126)+41;i>=floor(z/.126)-2;i--) {
-    const gap=i*.126-z;
-    if(gap<-.35)continue;
-    const a=scaleAt(gap), b=scaleAt(gap+.068);
+  for(let i=floor(z/.21)+36;i>=floor(z/.21)-3;i--) {
+    const gap=i*.21-z;
+    if(gap<-.52)continue;
+    const a=scaleAt(gap), b=scaleAt(gap+.108);
     for(const side of [-1,1]) {
       plane(a,b,.487*side,.513*side,'#fff');
       const x=mid+side*a*laneWidth*(.7+.6*(.5+.5*sin(i*12.53+side)));
       oval(c,x,ground(a),3*a,2*a,'#fff9');
     }
   }
-  for(let i=floor(z/.38)+13;i>=floor(z/.38)-1;i--){
+  for(let i=floor(z/.38)+20;i>=floor(z/.38)-2;i--){
     const gap=i*.38-z;
-    if(gap<-.36) continue;
+    if(gap<-.52) continue;
     const s=scaleAt(gap), y=ground(s);
     for(const d of [-1,1]){
       const n=abs(i+d*8);
@@ -761,7 +765,7 @@ function road(t,z) {
     }
   }
   const remaining=(duration-t)*run.speed;
-  if(remaining<4.7) {
+  if(remaining<7.2) {
     const s=scaleAt(remaining), y=ground(s);
     c.save(); c.translate(mid,y); c.scale(s*laneWidth/100,s*laneWidth/100);
     for(const sign of [-1,1]) {
