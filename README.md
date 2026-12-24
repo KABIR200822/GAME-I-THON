@@ -105,7 +105,7 @@ https://docs.google.com/presentation/d/1WQIt8-pgPKivPhK8U8U0StIslx4HtpkeCdXUDA8o
 | Shashwat Vibhu | 2392608030 |
 | Kabir Chirag Muni | 2392608023 |
 | Mantena Mourya Raghava Varma | 2392608115 |
-| Krishna Vidyarthi | 2392608245 |
+| Krishna Vidhyarthi | 2392608245 |
 
 ---
 
