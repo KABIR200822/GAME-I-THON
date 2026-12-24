@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#10255b">
   <title>Polar Dash • FlurryPost</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="style.css">
-  <script src="script.js" defer></script>
+  <link rel="stylesheet" href="style.css?v=2.1">
+  <script src="script.js?v=2.1" defer></script>
 </head>
 <body>
 <main id="app" data-mode="home">
   <canvas id="scene" aria-hidden="true"></canvas>
-  <canvas id="track" aria-label="Three-lane sled run"></canvas>
+  <canvas id="track" tabindex="-1" aria-label="Three-lane sled run"></canvas>
   <canvas id="weather" aria-hidden="true"></canvas>
 
   <svg class="defs" aria-hidden="true">
@@ -25,6 +25,7 @@
         <path fill="#e88b23" d="M18 9l1.7 3.1 3.6.6-2.7 2.5.7 3.6-3.3-1.7-3.3 1.7.7-3.6-2.7-2.5 3.6-.6z"/>
         <path stroke="#ffe456" stroke-width="3.5" stroke-linecap="round" d="M8 5h20M10 31h16"/>
       </symbol>
+      <symbol id="editIcon" viewBox="0 0 24 24"><path d="M4 15l12-12 5 5L9 20l-6 1zM14 5l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
       <symbol id="playIcon" viewBox="0 0 32 36"><path fill="currentColor" d="M4 6Q4 0 10 3L29 15Q33 18 29 21L10 33Q4 36 4 30Z"/></symbol>
       <symbol id="closeIcon" viewBox="0 0 32 32"><path d="M8 8l16 16M8 24L24 8" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></symbol>
       <symbol id="heart" viewBox="0 0 36 34">
@@ -43,7 +44,7 @@
   <header>
     <div class="brand" aria-label="FlurryPost">
       <svg viewBox="0 0 72 66" aria-hidden="true">
-        <g transform="rotate(-10 36 33)" stroke-linejoin="round">
+        <g id="flurryPostMark" transform="rotate(-10 36 33)" stroke-linejoin="round">
           <path d="M7 36Q5 7 36 6Q67 7 65 36L59 51H13Z" fill="#0b2353" stroke="#fff" stroke-width="4"/>
           <path d="M14 35C12 18 27 12 36 23C45 12 60 18 58 35L55 47H17Z" fill="white"/>
           <g fill="#071b40"><ellipse cx="25" cy="29" rx="3.2" ry="4.3"/><ellipse cx="47" cy="29" rx="3.2" ry="4.3"/></g>
@@ -128,7 +129,10 @@
       <div class="actions">
         <button id="start" class="primary"><svg aria-hidden="true"><use href="#playIcon"/></svg>Play now</button>
         <button id="daily"><svg aria-hidden="true"><use href="#calendar"/></svg>Daily challenge</button>
-        <div class="best"><svg aria-hidden="true"><use href="#cup"/></svg>Beat your best <strong id="best">0</strong></div>
+        <div class="homeMeta">
+          <div class="best"><svg aria-hidden="true"><use href="#cup"/></svg>Best <strong id="best">0</strong></div>
+          <button id="profileHome" class="profile-chip" aria-label="Edit player name"><span id="homeName"></span><svg aria-hidden="true"><use href="#editIcon"/></svg></button>
+        </div>
       </div>
     </div>
     <div class="rider" aria-hidden="true">
@@ -250,14 +254,24 @@
       </svg>
     </div>
   </section>
+  <div id="delivered" role="status" hidden>Delivery complete!</div>
   <section id="hud" hidden>
-    <div class="points"><span id="score">0</span><span id="target"></span><progress id="meter" max="1" value="0" aria-label="Progress to personal best"></progress><div id="life" aria-label="1 life">
+    <div id="points" class="points"><span id="score">0</span><span id="target"></span><progress id="meter" max="1" value="0" aria-label="Progress to personal best"></progress><div id="life" aria-label="1 life">
       <svg><use href="#heart"/></svg>
     </div></div>
-    <div class="timer"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><circle cx="16" cy="16" r="13"/><path d="M16 8v9l6 3" stroke-linecap="round"/></svg><span id="time">0:45</span></div>
+    <div id="timer" class="timer"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><circle cx="16" cy="16" r="13"/><path d="M16 8v9l6 3" stroke-linecap="round"/></svg><span id="time">0:45</span></div>
     <div id="pace"><span id="kind" hidden>Daily</span><span id="speed">2.00× speed</span><span id="combo" hidden>2× bars</span></div>
     <div id="callout" role="status"></div>
-    <div id="guide"></div>
+    <div id="practiceTop" hidden>
+      <div id="practiceTitle">Courier training · 1/3</div>
+      <div id="practiceCoach" data-direction="down" role="status" aria-live="polite" aria-atomic="true">
+        <svg id="coachArrow" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3L44 23H32V44H16V23H4Z" fill="currentColor" stroke="#673d0c" stroke-width="2" stroke-linejoin="round"/></svg>
+        <span id="coachCheck" aria-hidden="true">✓</span>
+        <div class="coach-copy"><strong id="coachAction"></strong><span id="coachInstruction"></span></div>
+      </div>
+      <button id="skipTutorial" class="practice-skip" type="button">Skip practice</button>
+    </div>
+    <div id="guide" role="status"></div>
     <div id="controls">
       <button aria-label="Move left" data-move="-1"><svg viewBox="0 0 36 36"><path d="M23 7L12 18l11 11"/></svg></button>
       <button aria-label="Jump" data-move="0"><svg viewBox="0 0 36 36"><path d="M7 22l11-11 11 11"/></svg></button>
@@ -267,6 +281,7 @@
 
   <dialog id="panel" aria-labelledby="heading">
     <button id="close" class="round" aria-label="Close"><svg><use href="#closeIcon"/></svg></button>
+    <div id="celebration" aria-hidden="true" hidden><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i><i style="--i:6"></i><i style="--i:7"></i><i style="--i:8"></i><i style="--i:9"></i><i style="--i:10"></i><i style="--i:11"></i><i style="--i:12"></i><i style="--i:13"></i><i style="--i:14"></i><i style="--i:15"></i></div>
     <div id="outcomeArt" hidden>
       <svg class="winner" aria-hidden="true"><use href="#cup"/></svg>
       <svg class="loser" viewBox="0 0 76 68" aria-hidden="true">
@@ -277,22 +292,44 @@
     </div>
     <h2 id="heading"></h2>
     <div id="rules" hidden>
-      <p>One life. Survive 45 seconds to win a prize spin. Start at 2× and finish at 3×. Chocolates help you speed up sooner.</p>
+      <p>Deliver Christmas joy for FlurryPost. Reach the village in 45 seconds on one life to earn a prize spin. Start at 2× and finish at 3×. Chocolates help you speed up sooner.</p>
       <div class="rule"><canvas id="barIcon" width="96" height="96"></canvas><span><b>Collect chocolate bars</b> for 10 points each. After five in a row, each bar is worth 20 until you miss one.</span></div>
       <div class="rule"><canvas id="barrierIcon" width="96" height="96"></canvas><span><b>Jump over yellow hurdles</b> or switch lanes to avoid them.</span></div>
       <div class="rule"><canvas id="wallIcon" width="96" height="96"></canvas><span><b>Dodge the red X.</b> The ice is too tall to jump. One crash ends your run.</span></div>
       <p class="hint">Swipe left, right or up. On a keyboard, use the arrow keys and Space to jump.</p>
     </div>
+    <section id="polishSettings" aria-label="Game settings" hidden>
+      <div class="setting-row"><label for="graphics">Graphics</label><select id="graphics">
+        <option value="auto">Auto</option><option value="ultra">Ultra</option>
+        <option value="balanced">Balanced</option><option value="performance">Performance</option>
+      </select></div>
+      <small id="qualityStatus"></small>
+      <button id="replayTutorial" class="link" type="button">Replay tutorial</button>
+      <div class="setting-row"><span>Player</span><button id="profilePause" class="profile-chip" aria-label="Edit player name"><span id="pauseName"></span><svg aria-hidden="true"><use href="#editIcon"/></svg></button></div>
+      <label class="setting-row"><span>Vibration <small id="hapticStatus"></small></span><input id="haptics" type="checkbox"></label>
+    </section>
     <div id="receipt" hidden>
+      <div id="deliveryHeader" class="receipt-head" hidden>
+        <svg viewBox="0 0 72 66" aria-hidden="true"><use href="#flurryPostMark"/></svg>
+        <div class="receipt-brand"><strong>Flurry<span>Post</span></strong><small>Christmas Village receipt</small></div>
+        <span class="delivery-status">Delivered</span>
+      </div>
       <div id="stamp"></div>
+      <div id="deliveryRoute" hidden></div>
       <div class="finalScore"><strong id="total"></strong> <span>pts</span></div>
       <p id="record"></p>
+      <dl id="deliveryDetails" hidden>
+        <div><dt>Time</dt><dd id="deliveryTime"></dd></div>
+        <div><dt>Chocolates</dt><dd id="deliveryBars"></dd></div>
+        <div><dt>Courier rank</dt><dd id="deliveryRank"></dd></div>
+      </dl>
+      <div id="receiptReward" hidden><span>Demo reward</span><strong id="deliveryReward"></strong></div>
       <p id="summary"></p>
       <p id="nextGoal"></p>
-      <label class="initials">Initials <input id="tag" maxlength="3" autocomplete="off" spellcheck="false" aria-label="Leaderboard initials"><small id="saved"></small></label>
+      <div class="receipt-player"><span>Courier</span><button id="profileResult" class="profile-chip" aria-label="Edit player name"><span id="resultName"></span><svg aria-hidden="true"><use href="#editIcon"/></svg></button></div>
     </div>
     <section id="prizes" hidden aria-label="Victory prize wheel">
-      <h3>FlurryPost prize wheel</h3>
+      <h3>FlurryPost holiday rewards</h3>
       <div class="wheelBox">
         <canvas id="wheel" width="720" height="720" aria-label="Six equally likely prizes"></canvas>
         <svg viewBox="0 0 48 56" aria-hidden="true"><path d="M4 17C-1 -2 49 -2 44 17L24 52Z" fill="#fc3449" stroke="white" stroke-width="4" stroke-linejoin="round"/><circle cx="24" cy="15" r="6" fill="#ffdf48"/></svg>
@@ -334,7 +371,26 @@
     <p id="boardStatus" role="status"></p>
     <ol id="standings"></ol>
     <p class="hint" id="boardBest"></p>
+    <button id="profileBoard" class="profile-chip" aria-label="Edit player name"><span id="boardName"></span><svg aria-hidden="true"><use href="#editIcon"/></svg></button>
     <button class="blue" id="boardPlay">Start daily</button>
+  </dialog>
+  <dialog id="skipConfirm" aria-labelledby="skipTitle">
+    <h2 id="skipTitle">Skip courier training?</h2>
+    <p>Learn the controls without losing a life. You can return to training from Help.</p>
+    <button id="keepPracticing" class="primary" type="button">Keep practicing</button>
+    <button id="confirmSkip" class="link" type="button">Skip practice</button>
+  </dialog>
+  <dialog id="profile" aria-labelledby="profileTitle">
+    <button id="closeProfile" class="round" aria-label="Close"><svg><use href="#closeIcon"/></svg></button>
+    <h2 id="profileTitle">Your courier name</h2>
+    <form id="profileForm" novalidate>
+      <label for="playerName">Player name</label>
+      <input id="playerName" type="text" maxlength="18" autocomplete="off" spellcheck="false" aria-describedby="nameHint nameError">
+      <p id="nameHint" class="hint">3–18 letters, numbers or underscores.</p>
+      <p id="nameError" role="alert"></p>
+      <button type="submit" class="primary">Save name</button>
+    </form>
+    <button id="cancelProfile" class="link">Cancel</button>
   </dialog>
 </main>
 </body>

@@ -220,9 +220,6 @@ dialog .badge { width:62px; height:62px; margin:-8px auto 6px; filter:drop-shado
 #meter::-webkit-progress-bar {background:#17336e}
 #meter::-webkit-progress-value {background:#ffda33}
 #nextGoal {margin:12px auto;color:#aa1834;font-weight:900}
-.initials {display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;font-weight:800}
-#tag {width:66px;padding:6px;border:2px solid #6091ca;border-radius:9px;background:white;color:#102959;font:bold 19px system-ui;text-align:center;user-select:text}
-#saved {font-size:14px;color:#275289}
 @media(max-width:380px){#standings li{font-size:13px}}
 
 /* End screens. The prize area only opens on a completed run. */
@@ -244,7 +241,6 @@ dialog .badge { width:62px; height:62px; margin:-8px auto 6px; filter:drop-shado
 #record {color:var(--accent);font-weight:900;margin-bottom:10px}
 #panel #nextGoal {color:#194886;font-size:15px;margin:6px 0 12px}
 #receipt {max-width:365px;margin:auto}
-#receipt .initials {gap:6px}
 #resultActions .primary {margin:16px auto 15px;font-size:21px}
 #resultLinks {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px}
 #resultLinks button {margin:3px 0;padding:9px 11px;font-size:15px;gap:6px}
@@ -290,3 +286,149 @@ dialog .badge { width:62px; height:62px; margin:-8px auto 6px; filter:drop-shado
   #resultActions .primary {font-size:18px;margin:12px auto 11px}
   #resultLinks button {font-size:14px;padding:9px 8px}
 }
+
+
+/* The successful run becomes a branded delivery receipt, not a new screen. */
+[data-result=victory] #receipt {
+  width:100%; min-width:0; max-width:365px; padding:13px 14px 12px;
+  border:1px solid #cbd6c5; border-top:4px solid #078171; border-radius:13px;
+  background:linear-gradient(150deg,#fffdf1,#fff 58%,#f0faf4);
+  box-shadow:0 3px 0 #c3dccd,0 6px 16px #14475a1a;
+}
+.receipt-head {
+  display:flex; align-items:center; gap:8px; text-align:left;
+  padding-bottom:9px; border-bottom:1px dashed #bdcdbd;
+}
+.receipt-head svg {width:42px;height:39px;flex:none;filter:drop-shadow(0 2px 1px #11264c29)}
+.receipt-brand {flex:1;min-width:0;line-height:1.1}
+.receipt-brand strong {display:block;color:#102b55;font-size:21px;font-weight:1000;letter-spacing:-.07em}
+.receipt-brand strong span {color:#ad2a3e}
+.receipt-brand small {display:block;color:#486253;font-size:11px;font-weight:800;margin-top:3px}
+.delivery-status {flex:none;padding:5px 7px;border:1px solid #9ec8b3;border-radius:20px;background:#e3f7e8;color:#086344;font-size:11px;font-weight:900}
+#deliveryRoute {margin:7px 0 1px;color:#315c6e;font-size:12px;font-weight:850}
+#deliveryDetails {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:7px 0 9px;padding:8px 0;border-block:1px dashed #bdcdbd}
+#deliveryDetails div+div {border-left:1px solid #dfe8dc}
+#deliveryDetails dt {color:#526961;font-size:11px;font-weight:800}
+#deliveryDetails dd {margin:3px 0 0;color:#122d54;font-size:18px;font-weight:1000;line-height:1.2;font-variant-numeric:tabular-nums}
+#deliveryRank[data-rank=gold] {color:#805600}
+#deliveryRank[data-rank=silver] {color:#47566e}
+#deliveryRank[data-rank=bronze] {color:#98552c}
+#receiptReward {display:flex;justify-content:space-between;align-items:center;gap:7px;text-align:left;background:#e6f4ea;border:1px solid #b9d9c4;border-radius:8px;padding:7px 8px;color:#175944;font-size:12px}
+#receiptReward span {flex:none;font-weight:800}
+#receiptReward strong {text-align:right;min-width:0;overflow-wrap:anywhere;font-weight:950}
+[data-result=victory] #summary {font-size:13px;margin:7px 0 0;color:#415c64}
+[data-result=victory] #record {margin-bottom:0;font-size:14px}
+@media(min-width:740px) {
+  #panel[open][data-result=victory] {align-content:start}
+}
+@media(max-width:739px) {
+  [data-result=victory] #receipt {padding:9px 10px}
+  .receipt-head {padding-bottom:6px}
+  .receipt-head svg {width:35px;height:32px}
+  .receipt-brand strong {font-size:18px}
+  .receipt-brand small {font-size:10px}
+  .delivery-status {font-size:10px;padding:4px 6px}
+  #deliveryRoute {margin:5px 0 0}
+  #deliveryDetails {margin:4px 0 6px;padding:5px 0}
+  #deliveryDetails dd {font-size:16px}
+  #receiptReward {padding:5px 7px}
+  [data-result=victory] #summary {display:none}
+}
+@media(min-width:740px) and (max-height:520px) {
+  [data-result=victory] #outcomeArt {display:none}
+  [data-result=victory] .wheelBox {width:min(100%,205px)}
+}
+
+/* Arcade polish: decorative effects never alter the track or hitboxes. */
+#polishSettings {color-scheme:light;text-align:left;background:#f6fbff;border:1px solid #b7d6eb;border-radius:14px;padding:10px 12px;margin:14px 0 0;color:#163f73}
+.setting-row {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;font-size:14px;font-weight:850}
+.setting-row + .setting-row {border-top:1px solid #e2edf7}
+.setting-row select {font:inherit;color:#153f79;background:#fff;border:1px solid #9abedc;border-radius:8px;padding:6px;max-width:55%}
+.setting-row input {width:21px;height:21px;accent-color:#0a806b;flex:none}
+#polishSettings small {display:block;color:#4a667f;font-size:11px;font-weight:650}
+#qualityStatus {margin-bottom:5px}
+#guide:not(:empty) {width:max-content;max-width:94%;left:50%;transform:translateX(-50%);padding:6px 12px;border-radius:24px;background:#112b5ce6;border:1px solid #b4dfff8c;line-height:1.2;-webkit-text-stroke:0;text-shadow:0 2px #092344;pointer-events:none;font-size:clamp(12px,2.4vw,17px)}
+#pace #combo:not([hidden]) {background:linear-gradient(#ad3528,#8a2526);border-color:#ffdf79;box-shadow:0 0 12px #ffca5980}
+#celebration {position:absolute;inset:0 0 auto;height:150px;overflow:hidden;pointer-events:none;z-index:2}
+#celebration i {position:absolute;left:calc(5% + var(--i) * 6%);top:-12px;width:8px;height:13px;border-radius:2px;background:#15bda2;opacity:0;animation:party 1.45s calc(var(--i) * 34ms) ease-out both}
+#celebration i:nth-child(3n) {background:#ffbe28;width:10px;height:10px;border-radius:50%}
+#celebration i:nth-child(3n + 1) {background:#ef3c54}
+#panel[open][data-result=victory] .delivery-status {animation:delivery-stamp .48s .15s cubic-bezier(.2,1.6,.45,1) both}
+@keyframes party {0%{opacity:0;transform:translateY(-10px) rotate(0)} 15%{opacity:1} 80%{opacity:.8} 100%{opacity:0;transform:translateY(145px) rotate(330deg)}}
+@keyframes delivery-stamp {from{opacity:0;transform:scale(1.65) rotate(-12deg)}to{opacity:1;transform:scale(1)}}
+@media(max-height:540px) and (orientation:landscape) {
+  #guide:not(:empty){bottom:17%;font-size:12px}
+}
+@media(prefers-reduced-motion:reduce) {#celebration{display:none!important}}
+
+
+/* A compact local profile, without adding another row to the title screen. */
+.homeMeta {display:flex;align-items:center;justify-content:center;gap:7px;max-width:min(92vw,380px)}
+.homeMeta .best {flex:none;font-size:clamp(14px,2.2vh,21px)}
+.profile-chip {display:inline-flex;gap:7px;align-items:center;min-width:0;max-width:100%;min-height:33px;padding:5px 9px;background:#e5f5ff;color:#153f79;border:1px solid #90bbdf;border-radius:20px;font-size:14px;font-weight:850}
+.profile-chip span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.profile-chip svg {flex:none;width:16px;height:16px}
+#profileHome {background:#0a2860e6;color:#fff;border-color:#a4d5ff80;max-width:48vw}
+.receipt-player {display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px dashed #bdcdbd;padding-top:6px;font-size:13px;color:#315c6e;font-weight:850}
+.receipt-player .profile-chip {min-width:0;max-width:78%;justify-content:flex-end}
+#profileBoard {margin:7px auto}
+#profilePause {max-width:67%}
+#profile {color-scheme:light}
+#profile label {display:block;text-align:left;font-weight:850;font-size:14px;margin-bottom:6px}
+#playerName {width:100%;min-width:0;color:#102959;background:#fff;border:2px solid #8dbade;border-radius:12px;padding:12px;font:850 18px system-ui;user-select:text;touch-action:manipulation}
+#playerName[aria-invalid=true] {border-color:#bc3045}
+#profile #nameHint {font-size:12px;margin-top:6px;text-align:left}
+#nameError {font-size:13px;color:#a7213c}
+#standings li {grid-template-columns:2em minmax(0,1fr) auto}
+#standings li span:nth-child(2) {overflow-wrap:anywhere;min-width:0}
+
+/* Bright, high-contrast tutorial cues stay over the rendered scene. */
+#practiceTop {position:absolute;z-index:4;left:50%;top:var(--top);transform:translateX(-50%);display:grid;justify-items:center;gap:5px;width:min(76vw,390px);pointer-events:none}
+#practiceTitle {background:#10346df0;border:2px solid #b5e3ff;border-radius:24px;padding:4px 12px;font-size:clamp(12px,2.6vw,17px);color:#fff;text-align:center}
+#practiceCoach {width:100%;display:flex;align-items:center;gap:10px;padding:10px 12px;background:#10295af5;color:white;border:2px solid #ffdf51;border-radius:15px;box-shadow:0 4px 0 #081c43,0 0 16px #ffce463b;text-shadow:none;text-align:left}
+#coachArrow {width:clamp(34px,9vw,54px);height:clamp(34px,9vw,54px);flex:none;color:#ffdf46;filter:drop-shadow(0 2px 1px #091938)}
+#practiceCoach[data-direction=down] #coachArrow {transform:rotate(180deg)}
+#practiceCoach[data-direction=left] #coachArrow {transform:rotate(-90deg)}
+#practiceCoach[data-direction=right] #coachArrow {transform:rotate(90deg)}
+#practiceCoach[data-direction=wait] #coachArrow {opacity:.65}
+.coach-copy {min-width:0;display:grid;gap:4px}
+#coachAction {font-size:clamp(16px,4.4vw,24px);font-weight:1000;color:#ffe567;line-height:1.03;letter-spacing:-.02em}
+#coachInstruction {font-size:clamp(11px,2.9vw,15px);font-weight:750;line-height:1.2}
+#coachCheck {display:none;font-size:36px;color:#7ff4b4;font-weight:1000}
+#practiceCoach[data-direction=done] #coachArrow {display:none}
+#practiceCoach[data-direction=done] #coachCheck {display:block}
+#practiceCoach[data-direction=done] {border-color:#7ff4b4}
+#practiceCoach[data-direction=done] #coachAction {color:#7ff4b4}
+.practice-skip {pointer-events:auto;color:#e0edff;background:#0b2658d9;border-radius:14px;padding:5px 12px;min-height:28px;font-size:12px;font-weight:750;text-decoration:underline;text-shadow:none}
+#app[data-mode=training] #guide,#app[data-mode=training] #callout {display:none}
+#app[data-mode=training][data-coach=left] #controls button[data-move="-1"],
+#app[data-mode=training][data-coach=right] #controls button[data-move="1"],
+#app[data-mode=training][data-coach=up] #controls button[data-move="0"] {
+  background:#ffdd48;color:#102959;border:3px solid white;box-shadow:0 0 0 5px #ffdf4680,0 4px 0 #9d5b15,0 0 18px #ffdf46;animation:coach-pulse 1s ease-in-out infinite
+}
+#app[data-mode=training][data-coach=left] #controls button[data-move="-1"] svg,
+#app[data-mode=training][data-coach=right] #controls button[data-move="1"] svg,
+#app[data-mode=training][data-coach=up] #controls button[data-move="0"] svg {stroke:#102959}
+@keyframes coach-pulse {50%{box-shadow:0 0 0 9px #ffdf4638,0 4px 0 #9d5b15,0 0 24px #ffdf46}}
+#skipConfirm .primary {font-size:clamp(17px,4vw,23px);white-space:normal}
+#skipConfirm .link {margin:8px auto;color:#456785}
+@media(max-height:540px) and (orientation:landscape) {
+  #practiceTop {top:7px;width:min(56vw,355px);gap:3px}
+  #practiceTitle {font-size:12px;padding:3px 9px}
+  #practiceCoach {padding:5px 9px;gap:8px}
+  #coachArrow {width:31px;height:31px}
+  #coachAction {font-size:17px}
+  #coachInstruction {font-size:12px}
+  .practice-skip {min-height:24px;padding:3px 8px}
+}
+@media(max-width:360px) {
+  .homeMeta {gap:5px}
+  .homeMeta .best {font-size:13px}
+  #profileHome {font-size:12px;max-width:51vw;min-height:30px}
+}
+
+/* Post-run banner stays clear of the sled and the finish line. */
+#delivered {position:absolute;z-index:4;inset:16% auto auto 50%;transform:translateX(-50%);white-space:nowrap;
+  padding:.35em .7em;background:#0c3763;border:3px solid #ffe277;color:#fff4a5;border-radius:2em;
+  font-size:clamp(20px,5vw,48px);font-weight:950;box-shadow:0 5px 0 #071e46;pointer-events:none}
+#app[data-mode=arrival] .tools {visibility:hidden}
